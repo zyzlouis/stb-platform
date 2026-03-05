@@ -1,0 +1,268 @@
+{
+  "project": "STB 智慧管家",
+  "version": "1.0.0",
+  "lastUpdated": "2026-03-05",
+  "features": [
+    {
+      "id": "infra-001",
+      "name": "初始化项目结构",
+      "description": "创建 Monorepo 结构，配置 TypeScript、ESLint、Prettier",
+      "phase": "基础设施",
+      "priority": "P0",
+      "passes": false,
+      "verification": "项目可以成功编译，npm run build 无错误"
+    },
+    {
+      "id": "infra-002",
+      "name": "配置数据库",
+      "description": "安装 PostgreSQL、Redis，配置 Prisma Schema",
+      "phase": "基础设施",
+      "priority": "P0",
+      "passes": false,
+      "verification": "npx prisma migrate dev 成功创建表"
+    },
+    {
+      "id": "infra-003",
+      "name": "搭建后端框架",
+      "description": "初始化 Fastify 项目，配置路由、中间件、错误处理",
+      "phase": "基础设施",
+      "priority": "P0",
+      "passes": false,
+      "verification": "curl http://localhost:4000/health 返回 200"
+    },
+    {
+      "id": "infra-004",
+      "name": "搭建前端框架",
+      "description": "初始化 Next.js 项目，配置 Tailwind CSS、shadcn/ui",
+      "phase": "基础设施",
+      "priority": "P0",
+      "passes": false,
+      "verification": "npm run dev 启动成功，访问 http://localhost:3000"
+    },
+    {
+      "id": "infra-005",
+      "name": "配置 Sentry",
+      "description": "集成 Sentry 错误追踪，前后端都配置",
+      "phase": "基础设施",
+      "priority": "P0",
+      "passes": false,
+      "verification": "手动触发错误，Sentry 收到报告"
+    },
+    {
+      "id": "infra-006",
+      "name": "配置 Playwright",
+      "description": "安装 Playwright，编写测试框架和辅助函数",
+      "phase": "基础设施",
+      "priority": "P0",
+      "passes": false,
+      "verification": "npx playwright test 运行示例测试通过"
+    },
+    {
+      "id": "exchange-001",
+      "name": "API 凭证加密存储",
+      "description": "实现 AES-256 加密/解密，存储到数据库",
+      "phase": "交易所集成",
+      "priority": "P0",
+      "passes": false,
+      "verification": "加密后的 API Key 无法直接读取，解密后正确"
+    },
+    {
+      "id": "exchange-002",
+      "name": "集成 ccxt",
+      "description": "封装 Binance 和 OKX 接口，统一 API",
+      "phase": "交易所集成",
+      "priority": "P0",
+      "passes": false,
+      "verification": "可以成功调用 fetchBalance()"
+    },
+    {
+      "id": "exchange-003",
+      "name": "连通性测试",
+      "description": "实现 API 连接测试功能，返回账户余额",
+      "phase": "交易所集成",
+      "priority": "P0",
+      "passes": false,
+      "verification": "输入正确 API Key，返回余额；错误 Key 返回错误提示"
+    },
+    {
+      "id": "exchange-004",
+      "name": "市价买入",
+      "description": "实现市价买入功能，支持 BTC/USDT 和 ETH/USDT",
+      "phase": "交易所集成",
+      "priority": "P0",
+      "passes": false,
+      "verification": "调用 API 成功下单，返回订单 ID"
+    },
+    {
+      "id": "exchange-005",
+      "name": "市价卖出",
+      "description": "实现市价卖出功能，用于风控回滚",
+      "phase": "交易所集成",
+      "priority": "P0",
+      "passes": false,
+      "verification": "调用 API 成功平仓"
+    },
+    {
+      "id": "exchange-006",
+      "name": "止损单挂单",
+      "description": "实现止损限价单挂单功能",
+      "phase": "交易所集成",
+      "priority": "P0",
+      "passes": false,
+      "verification": "成功挂出止损单，可以在交易所看到"
+    },
+    {
+      "id": "exchange-007",
+      "name": "止损单撤单",
+      "description": "实现撤销止损单功能",
+      "phase": "交易所集成",
+      "priority": "P0",
+      "passes": false,
+      "verification": "成功撤销止损单"
+    },
+    {
+      "id": "strategy-001",
+      "name": "开仓流程",
+      "description": "实现完整开仓流程：市价买入 + 挂止损单",
+      "phase": "策略引擎",
+      "priority": "P0",
+      "passes": false,
+      "verification": "输入 500 USDT，成功买入并挂出止损单"
+    },
+    {
+      "id": "strategy-002",
+      "name": "风控回滚",
+      "description": "开仓成功但挂单失败时，自动市价卖出",
+      "phase": "策略引擎",
+      "priority": "P0",
+      "passes": false,
+      "verification": "模拟挂单失败，系统自动平仓"
+    },
+    {
+      "id": "strategy-003",
+      "name": "价格监控服务",
+      "description": "订阅交易所 WebSocket，实时获取价格",
+      "phase": "策略引擎",
+      "priority": "P0",
+      "passes": false,
+      "verification": "价格更新延迟 < 100ms"
+    },
+    {
+      "id": "strategy-004",
+      "name": "保本逻辑",
+      "description": "价格上涨 2% 时，止损价更新为开仓均价",
+      "phase": "策略引擎",
+      "priority": "P0",
+      "passes": false,
+      "verification": "模拟价格上涨 2%，止损单自动更新"
+    },
+    {
+      "id": "strategy-005",
+      "name": "移动止盈",
+      "description": "价格创新高时，止损价跟随最高价 - 2%",
+      "phase": "策略引擎",
+      "priority": "P0",
+      "passes": false,
+      "verification": "模拟价格持续上涨，止损单持续更新"
+    },
+    {
+      "id": "strategy-006",
+      "name": "策略执行日志",
+      "description": "记录 6 个关键节点的日志",
+      "phase": "策略引擎",
+      "priority": "P0",
+      "passes": false,
+      "verification": "数据库中有完整的日志记录"
+    },
+    {
+      "id": "ui-001",
+      "name": "API 设置页面",
+      "description": "用户可以输入和测试 API Key",
+      "phase": "前端 UI",
+      "priority": "P0",
+      "passes": false,
+      "verification": "Playwright 测试：输入 API Key，点击测试，显示成功"
+    },
+    {
+      "id": "ui-002",
+      "name": "交易下单区",
+      "description": "金额输入、币种选择、买入按钮",
+      "phase": "前端 UI",
+      "priority": "P0",
+      "passes": false,
+      "verification": "Playwright 测试：输入 500 USDT，点击买入，显示成功"
+    },
+    {
+      "id": "ui-003",
+      "name": "持仓看板",
+      "description": "显示当前持仓、浮动盈亏、动态止损价",
+      "phase": "前端 UI",
+      "priority": "P0",
+      "passes": false,
+      "verification": "Playwright 测试：开仓后，看板显示持仓信息"
+    },
+    {
+      "id": "ui-004",
+      "name": "一键平仓",
+      "description": "红色按钮，二次确认后平仓",
+      "phase": "前端 UI",
+      "priority": "P0",
+      "passes": false,
+      "verification": "Playwright 测试：点击平仓，确认，持仓清空"
+    },
+    {
+      "id": "ui-005",
+      "name": "WebSocket 实时价格",
+      "description": "前端订阅 WebSocket，实时显示价格",
+      "phase": "前端 UI",
+      "priority": "P0",
+      "passes": false,
+      "verification": "价格每秒更新，延迟 < 200ms"
+    },
+    {
+      "id": "test-001",
+      "name": "E2E 测试：完整交易流程",
+      "description": "Playwright 自动化测试完整流程",
+      "phase": "测试",
+      "priority": "P0",
+      "passes": false,
+      "verification": "测试通过，无错误"
+    },
+    {
+      "id": "metrics-001",
+      "name": "GMV 计算",
+      "description": "计算累计交易量",
+      "phase": "数据可视化",
+      "priority": "P1",
+      "passes": false,
+      "verification": "SQL 查询返回正确的 GMV"
+    },
+    {
+      "id": "metrics-002",
+      "name": "挽回损失计算",
+      "description": "计算策略挽回的本金",
+      "phase": "数据可视化",
+      "priority": "P1",
+      "passes": false,
+      "verification": "SQL 查询返回正确的挽回金额"
+    },
+    {
+      "id": "viz-001",
+      "name": "Admin GMV 折线图",
+      "description": "使用 Recharts 绘制 GMV 趋势",
+      "phase": "数据可视化",
+      "priority": "P1",
+      "passes": false,
+      "verification": "访问 /admin，看到折线图"
+    },
+    {
+      "id": "viz-002",
+      "name": "首页战绩跑马灯",
+      "description": "显示累计挽回本金",
+      "phase": "数据可视化",
+      "priority": "P1",
+      "passes": false,
+      "verification": "首页显示跑马灯"
+    }
+  ]
+}
