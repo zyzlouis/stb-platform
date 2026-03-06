@@ -2,7 +2,7 @@
  * 交易所 API 路由
  */
 import { FastifyInstance } from 'fastify';
-import { fetchBalance, marketBuy, marketSell } from '../services/exchange';
+import { fetchBalance, marketBuy, marketSell, createStopLossOrder } from '../services/exchange';
 import type { ExchangeName } from '../services/exchange';
 
 export async function exchangeRoutes(app: FastifyInstance) {
@@ -173,6 +173,102 @@ export async function exchangeRoutes(app: FastifyInstance) {
       return reply.status(500).send({
         success: false,
         message: error instanceof Error ? error.message : '卖出失败',
+      });
+    }
+  });
+
+  /**
+   * POST /api/exchange/stop-loss-order
+   * 创建止损限价单
+   */
+  app.post<{
+    Body: {
+      exchange: ExchangeName;
+      apiKey: string;
+      secret: string;
+      symbol: string;
+      amount: number;
+      stopPrice: number;
+      limitPrice: number;
+    };
+  }>('/api/exchange/stop-loss-order', async (request, reply) => {
+    const { exchange, apiKey, secret, symbol, amount, stopPrice, limitPrice } = request.body;
+
+    // 验证参数
+    if (
+      !exchange ||
+      !apiKey ||
+      !secret ||
+      !symbol ||
+      amount === undefined ||
+      stopPrice === undefined ||
+      limitPrice === undefined
+    ) {
+      return reply.status(400).send({
+        success: false,
+        message: '缺少必要参数：exchange, apiKey, secret, symbol, amount, stopPrice, limitPrice',
+      });
+    }
+
+    if (exchange !== 'binance' && exchange !== 'okx') {
+      return reply.status(400).send({
+        success: false,
+        message: '不支持的交易所，仅支持 binance 和 okx',
+      });
+    }
+
+    // 验证交易对
+    const supportedSymbols = ['BTC/USDT', 'ETH/USDT'];
+    if (!supportedSymbols.includes(symbol)) {
+      return reply.status(400).send({
+        success: false,
+        message: `不支持的交易对，仅支持 ${supportedSymbols.join(', ')}`,
+      });
+    }
+
+    // 验证数量
+    if (amount <= 0) {
+      return reply.status(400).send({
+        success: false,
+        message: '数量必须大于 0',
+      });
+    }
+
+    // 验证价格
+    if (stopPrice <= 0 || limitPrice <= 0) {
+      return reply.status(400).send({
+        success: false,
+        message: '止损价格和限价价格必须大于 0',
+      });
+    }
+
+    // 验证价格逻辑：limitPrice 应该略低于 stopPrice
+    if (limitPrice > stopPrice) {
+      return reply.status(400).send({
+        success: false,
+        message: '限价价格应该低于或等于止损价格',
+      });
+    }
+
+    try {
+      const result = await createStopLossOrder(
+        exchange,
+        { apiKey, secret },
+        symbol,
+        amount,
+        stopPrice,
+        limitPrice
+      );
+
+      return {
+        success: true,
+        message: '止损单创建成功',
+        order: result,
+      };
+    } catch (error) {
+      return reply.status(500).send({
+        success: false,
+        message: error instanceof Error ? error.message : '创建止损单失败',
       });
     }
   });

@@ -39,6 +39,15 @@ export interface MarketSellResult {
   timestamp: number;
 }
 
+export interface StopLossOrderResult {
+  orderId: string;
+  symbol: string;
+  amount: number;
+  stopPrice: number;
+  limitPrice: number;
+  timestamp: number;
+}
+
 /**
  * 创建交易所实例
  */
@@ -180,6 +189,72 @@ export async function marketSell(
       amount: order.amount || 0,
       cost: order.cost || 0,
       price: order.average || order.price || 0,
+      timestamp: order.timestamp || Date.now(),
+    };
+  } finally {
+    // 关闭连接
+    if (exchange.has['close']) {
+      await exchange.close();
+    }
+  }
+}
+
+/**
+ * 创建止损限价单
+ * @param exchangeName 交易所名称
+ * @param credentials API 凭证
+ * @param symbol 交易对（如 BTC/USDT）
+ * @param amount 数量（币的数量，如 0.01 BTC）
+ * @param stopPrice 触发价格
+ * @param limitPrice 限价价格（触发后的卖出价格）
+ */
+export async function createStopLossOrder(
+  exchangeName: ExchangeName,
+  credentials: ExchangeCredentials,
+  symbol: string,
+  amount: number,
+  stopPrice: number,
+  limitPrice: number
+): Promise<StopLossOrderResult> {
+  const exchange = createExchange(exchangeName, credentials);
+
+  try {
+    let order;
+
+    if (exchangeName === 'binance') {
+      // Binance 使用 STOP_LOSS_LIMIT 订单类型
+      order = await exchange.createOrder(
+        symbol,
+        'STOP_LOSS_LIMIT',
+        'sell',
+        amount,
+        limitPrice,
+        {
+          stopPrice: stopPrice,
+        }
+      );
+    } else if (exchangeName === 'okx') {
+      // OKX 使用条件单
+      order = await exchange.createOrder(
+        symbol,
+        'limit',
+        'sell',
+        amount,
+        limitPrice,
+        {
+          stopLossPrice: stopPrice,
+        }
+      );
+    } else {
+      throw new Error(`Unsupported exchange: ${exchangeName}`);
+    }
+
+    return {
+      orderId: order.id,
+      symbol: order.symbol,
+      amount: order.amount || amount,
+      stopPrice: stopPrice,
+      limitPrice: limitPrice,
       timestamp: order.timestamp || Date.now(),
     };
   } finally {
