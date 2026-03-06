@@ -117,7 +117,7 @@
       "description": "实现撤销止损单功能",
       "phase": "交易所集成",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "成功撤销止损单"
     },
     {
