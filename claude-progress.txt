@@ -1,13 +1,13 @@
 # STB 智慧管家 - 开发进度
 
-**最后更新**：2026-03-06 13:40
+**最后更新**：2026-03-06 14:17
 
 ---
 
 ## 项目状态
 
 **当前阶段**：基础设施搭建
-**进度**：3.3% (1/30 功能完成)
+**进度**：6.7% (2/30 功能完成)
 
 ---
 
@@ -22,6 +22,13 @@
   - 配置 TypeScript、ESLint、Prettier
   - 创建 apps/api、apps/web、packages/shared
   - 测试编译通过
+- [2026-03-06 14:17] ✅ **infra-002：配置数据库**
+  - 安装 Prisma 7.4.2 和 @prisma/client
+  - 创建 Prisma Schema（5 个模型：User、ApiCredential、Order、StrategyExecution、UserActionLog）
+  - 配置 Docker Compose（PostgreSQL 15 + Redis 7）
+  - 启动数据库容器
+  - 运行 Prisma 迁移，成功创建所有表
+  - 生成 Prisma Client
 
 ---
 
@@ -33,10 +40,10 @@
 
 ## 下一步
 
-**infra-002：配置数据库**
-- 安装 PostgreSQL、Redis
-- 配置 Prisma Schema
-- 创建数据库表结构
+**infra-003：搭建后端框架**
+- 初始化 Fastify 项目
+- 配置路由、中间件、错误处理
+- 实现健康检查接口
 
 ---
 
@@ -47,6 +54,11 @@
 ---
 
 ## 技术决策记录
+
+### 2026-03-06：Prisma 7.x 配置方式
+- Prisma 7.x 不再支持在 schema.prisma 中使用 `url = env("DATABASE_URL")`
+- 改用 `prisma.config.ts` 配置数据库连接
+- **理由**：新版本架构调整，更灵活的配置方式
 
 ### 2026-03-06：Monorepo 工具选择
 - 选择 **pnpm workspace** 而不是 Lerna 或 Turborepo

@@ -18,7 +18,7 @@
       "description": "安装 PostgreSQL、Redis，配置 Prisma Schema",
       "phase": "基础设施",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "npx prisma migrate dev 成功创建表"
     },
     {

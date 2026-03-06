@@ -1,0 +1,97 @@
+// Prisma Schema for STB Platform
+// 智慧管家交易自动化平台数据库设计
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// 用户表
+model User {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  apiCredentials ApiCredential[]
+  orders         Order[]
+  actionLogs     UserActionLog[]
+
+  @@map("users")
+}
+
+// 交易所 API 凭证（加密存储）
+model ApiCredential {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  exchange  String   // 'binance' | 'okx'
+  apiKey    String   @map("api_key") // 加密存储
+  secretKey String   @map("secret_key") // 加密存储
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("api_credentials")
+}
+
+// 订单表
+model Order {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  exchange        String    // 'binance' | 'okx'
+  symbol          String    // 'BTC/USDT' | 'ETH/USDT'
+  side            String    // 'buy' | 'sell'
+  type            String    // 'market' | 'limit'
+  amount          Decimal   @db.Decimal(18, 8)
+  price           Decimal?  @db.Decimal(18, 8)
+  nominalValue    Decimal   @map("nominal_value") @db.Decimal(18, 8) // PRD 6.3 要求
+  exitValue       Decimal?  @map("exit_value") @db.Decimal(18, 8) // PRD 6.3 要求
+  status          String    // 'pending' | 'filled' | 'cancelled'
+  statusReason    String?   @map("status_reason") // 'USER_MANUAL_CLOSE' | 'STRATEGY_SL_TRIGGER' (PRD 6.3 要求)
+  exchangeOrderId String?   @map("exchange_order_id")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  strategyExecutions StrategyExecution[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+// 策略执行日志
+model StrategyExecution {
+  id        String   @id @default(uuid())
+  orderId   String   @map("order_id")
+  eventType String   @map("event_type") // 'ORDER_SUBMITTED' | 'INITIAL_SL_SET' | 'BE_TRIGGERED' | 'TRAILING_UPDATE' | 'STRATEGY_CLOSED' | 'ROLLBACK_EXECUTED'
+  eventData Json     @map("event_data")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([eventType])
+  @@index([createdAt])
+  @@map("strategy_executions")
+}
+
+// 用户行为日志
+model UserActionLog {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  action      String   // 'create_order' | 'cancel_order' | 'test_api' etc.
+  inputParams Json     @map("input_params")
+  ipAddress   String?  @map("ip_address")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("user_action_logs")
+}
