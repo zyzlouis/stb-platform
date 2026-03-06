@@ -90,7 +90,7 @@
       "description": "实现市价买入功能，支持 BTC/USDT 和 ETH/USDT",
       "phase": "交易所集成",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "调用 API 成功下单，返回订单 ID"
     },
     {
