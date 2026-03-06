@@ -81,7 +81,7 @@
       "description": "实现 API 连接测试功能，返回账户余额",
       "phase": "交易所集成",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "输入正确 API Key，返回余额；错误 Key 返回错误提示"
     },
     {
