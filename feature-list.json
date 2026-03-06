@@ -36,7 +36,7 @@
       "description": "初始化 Next.js 项目，配置 Tailwind CSS、shadcn/ui",
       "phase": "基础设施",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "npm run dev 启动成功，访问 http://localhost:3000"
     },
     {

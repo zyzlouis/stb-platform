@@ -1,13 +1,13 @@
 # STB 智慧管家 - 开发进度
 
-**最后更新**：2026-03-06 15:00
+**最后更新**：2026-03-06 15:40
 
 ---
 
 ## 项目状态
 
 **当前阶段**：基础设施搭建
-**进度**：10.0% (3/30 功能完成)
+**进度**：13.3% (4/30 功能完成)
 
 ---
 
@@ -35,6 +35,13 @@
   - 配置日志系统（pino-pretty）
   - 实现健康检查接口 /health
   - 测试通过：curl 返回 200
+- [2026-03-06 15:40] ✅ **infra-004：搭建前端框架**
+  - 安装 Next.js 14.2.35 + React 19
+  - 配置 Tailwind CSS 3.4.19
+  - 创建 App Router 结构（layout.tsx、page.tsx）
+  - 配置 PostCSS 和 Tailwind
+  - 创建首页展示（STB 智慧管家）
+  - 测试编译通过
 
 ---
 
@@ -46,10 +53,10 @@
 
 ## 下一步
 
-**infra-004：搭建前端框架**
-- 初始化 Next.js 项目
-- 配置 Tailwind CSS、shadcn/ui
-- 验证开发服务器启动
+**infra-005：配置 Sentry**
+- 集成 Sentry 错误追踪
+- 前后端都配置
+- 手动触发错误测试
 
 ---
 
@@ -60,6 +67,10 @@
 ---
 
 ## 技术决策记录
+
+### 2026-03-06：Tailwind CSS 版本选择
+- 使用 Tailwind CSS 3.4.19 而不是 4.x
+- **理由**：Tailwind 4.x 需要 @tailwindcss/postcss 插件，配置更复杂，3.x 更稳定
 
 ### 2026-03-06：Prisma 7.x 配置方式
 - Prisma 7.x 不再支持在 schema.prisma 中使用 `url = env("DATABASE_URL")`
