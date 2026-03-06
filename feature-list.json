@@ -135,7 +135,7 @@
       "description": "开仓成功但挂单失败时，自动市价卖出",
       "phase": "策略引擎",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "模拟挂单失败，系统自动平仓"
     },
     {
