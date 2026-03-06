@@ -48,6 +48,13 @@ export interface StopLossOrderResult {
   timestamp: number;
 }
 
+export interface CancelOrderResult {
+  orderId: string;
+  symbol: string;
+  status: string;
+  timestamp: number;
+}
+
 /**
  * 创建交易所实例
  */
@@ -256,6 +263,38 @@ export async function createStopLossOrder(
       stopPrice: stopPrice,
       limitPrice: limitPrice,
       timestamp: order.timestamp || Date.now(),
+    };
+  } finally {
+    // 关闭连接
+    if (exchange.has['close']) {
+      await exchange.close();
+    }
+  }
+}
+
+/**
+ * 撤销订单
+ * @param exchangeName 交易所名称
+ * @param credentials API 凭证
+ * @param orderId 订单 ID
+ * @param symbol 交易对（如 BTC/USDT）
+ */
+export async function cancelOrder(
+  exchangeName: ExchangeName,
+  credentials: ExchangeCredentials,
+  orderId: string,
+  symbol: string
+): Promise<CancelOrderResult> {
+  const exchange = createExchange(exchangeName, credentials);
+
+  try {
+    const result = await exchange.cancelOrder(orderId, symbol);
+
+    return {
+      orderId: result.id || orderId,
+      symbol: result.symbol || symbol,
+      status: result.status || 'canceled',
+      timestamp: result.timestamp || Date.now(),
     };
   } finally {
     // 关闭连接

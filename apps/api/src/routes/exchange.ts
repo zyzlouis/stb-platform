@@ -2,7 +2,7 @@
  * 交易所 API 路由
  */
 import { FastifyInstance } from 'fastify';
-import { fetchBalance, marketBuy, marketSell, createStopLossOrder } from '../services/exchange';
+import { fetchBalance, marketBuy, marketSell, createStopLossOrder, cancelOrder } from '../services/exchange';
 import type { ExchangeName } from '../services/exchange';
 
 export async function exchangeRoutes(app: FastifyInstance) {
@@ -269,6 +269,61 @@ export async function exchangeRoutes(app: FastifyInstance) {
       return reply.status(500).send({
         success: false,
         message: error instanceof Error ? error.message : '创建止损单失败',
+      });
+    }
+  });
+
+  /**
+   * POST /api/exchange/cancel-order
+   * 撤销订单
+   */
+  app.post<{
+    Body: {
+      exchange: ExchangeName;
+      apiKey: string;
+      secret: string;
+      orderId: string;
+      symbol: string;
+    };
+  }>('/api/exchange/cancel-order', async (request, reply) => {
+    const { exchange, apiKey, secret, orderId, symbol } = request.body;
+
+    // 验证参数
+    if (!exchange || !apiKey || !secret || !orderId || !symbol) {
+      return reply.status(400).send({
+        success: false,
+        message: '缺少必要参数：exchange, apiKey, secret, orderId, symbol',
+      });
+    }
+
+    if (exchange !== 'binance' && exchange !== 'okx') {
+      return reply.status(400).send({
+        success: false,
+        message: '不支持的交易所，仅支持 binance 和 okx',
+      });
+    }
+
+    // 验证交易对
+    const supportedSymbols = ['BTC/USDT', 'ETH/USDT'];
+    if (!supportedSymbols.includes(symbol)) {
+      return reply.status(400).send({
+        success: false,
+        message: `不支持的交易对，仅支持 ${supportedSymbols.join(', ')}`,
+      });
+    }
+
+    try {
+      const result = await cancelOrder(exchange, { apiKey, secret }, orderId, symbol);
+
+      return {
+        success: true,
+        message: '订单撤销成功',
+        order: result,
+      };
+    } catch (error) {
+      return reply.status(500).send({
+        success: false,
+        message: error instanceof Error ? error.message : '撤销订单失败',
       });
     }
   });
