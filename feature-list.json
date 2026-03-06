@@ -72,7 +72,7 @@
       "description": "封装 Binance 和 OKX 接口，统一 API",
       "phase": "交易所集成",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "可以成功调用 fetchBalance()"
     },
     {
