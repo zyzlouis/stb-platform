@@ -54,7 +54,7 @@
       "description": "安装 Playwright，编写测试框架和辅助函数",
       "phase": "基础设施",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "npx playwright test 运行示例测试通过"
     },
     {
