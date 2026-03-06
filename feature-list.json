@@ -126,7 +126,7 @@
       "description": "实现完整开仓流程：市价买入 + 挂止损单",
       "phase": "策略引擎",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "输入 500 USDT，成功买入并挂出止损单"
     },
     {
