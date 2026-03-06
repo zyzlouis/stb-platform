@@ -63,7 +63,7 @@
       "description": "实现 AES-256 加密/解密，存储到数据库",
       "phase": "交易所集成",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "加密后的 API Key 无法直接读取，解密后正确"
     },
     {
