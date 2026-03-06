@@ -144,7 +144,7 @@
       "description": "订阅交易所 WebSocket，实时获取价格",
       "phase": "策略引擎",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "价格更新延迟 < 100ms"
     },
     {
