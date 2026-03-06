@@ -1,7 +1,7 @@
 {
   "project": "STB 智慧管家",
   "version": "1.0.0",
-  "lastUpdated": "2026-03-05",
+  "lastUpdated": "2026-03-06",
   "features": [
     {
       "id": "infra-001",
@@ -9,7 +9,7 @@
       "description": "创建 Monorepo 结构，配置 TypeScript、ESLint、Prettier",
       "phase": "基础设施",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "项目可以成功编译，npm run build 无错误"
     },
     {
