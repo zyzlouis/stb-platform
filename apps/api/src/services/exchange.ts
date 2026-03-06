@@ -30,6 +30,15 @@ export interface MarketBuyResult {
   timestamp: number;
 }
 
+export interface MarketSellResult {
+  orderId: string;
+  symbol: string;
+  amount: number;
+  cost: number;
+  price: number;
+  timestamp: number;
+}
+
 /**
  * 创建交易所实例
  */
@@ -129,6 +138,41 @@ export async function marketBuy(
   try {
     // 使用 createMarketBuyOrder，CCXT 会自动处理金额转换
     const order = await exchange.createMarketBuyOrder(symbol, amount);
+
+    return {
+      orderId: order.id,
+      symbol: order.symbol,
+      amount: order.amount || 0,
+      cost: order.cost || 0,
+      price: order.average || order.price || 0,
+      timestamp: order.timestamp || Date.now(),
+    };
+  } finally {
+    // 关闭连接
+    if (exchange.has['close']) {
+      await exchange.close();
+    }
+  }
+}
+
+/**
+ * 市价卖出
+ * @param exchangeName 交易所名称
+ * @param credentials API 凭证
+ * @param symbol 交易对（如 BTC/USDT）
+ * @param amount 卖出数量（币的数量，如 0.01 BTC）
+ */
+export async function marketSell(
+  exchangeName: ExchangeName,
+  credentials: ExchangeCredentials,
+  symbol: string,
+  amount: number
+): Promise<MarketSellResult> {
+  const exchange = createExchange(exchangeName, credentials);
+
+  try {
+    // 使用 createMarketSellOrder
+    const order = await exchange.createMarketSellOrder(symbol, amount);
 
     return {
       orderId: order.id,
