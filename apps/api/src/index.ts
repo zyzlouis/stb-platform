@@ -2,8 +2,23 @@
  * STB API Server
  * 交易自动化平台后端服务
  */
+import { buildApp } from './app';
 
-export const APP_NAME = 'STB API';
-export const VERSION = '1.0.0';
+const PORT = Number(process.env.PORT) || 4000;
+const HOST = process.env.HOST || '0.0.0.0';
 
-console.log(`${APP_NAME} v${VERSION} - Ready`);
+async function start() {
+  try {
+    const app = await buildApp();
+
+    await app.listen({ port: PORT, host: HOST });
+
+    console.log(`🚀 STB API Server running on http://${HOST}:${PORT}`);
+    console.log(`📊 Health check: http://${HOST}:${PORT}/health`);
+  } catch (err) {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  }
+}
+
+start();
