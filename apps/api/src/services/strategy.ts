@@ -6,6 +6,7 @@ import {
   marketBuy,
   marketSell,
   createStopLossOrder,
+  cancelOrder,
   type ExchangeName,
   type ExchangeCredentials,
 } from './exchange';
@@ -34,6 +35,28 @@ export interface OpenPositionResult {
     limitPrice: number;
   };
   rollbackExecuted?: boolean;
+  error?: string;
+}
+
+export interface UpdateStopLossParams {
+  exchangeName: ExchangeName;
+  credentials: ExchangeCredentials;
+  symbol: string;
+  amount: number; // 持仓数量
+  oldStopLossOrderId: string;
+  newStopPrice: number;
+}
+
+export interface UpdateStopLossResult {
+  success: boolean;
+  oldOrderId: string;
+  newStopLossOrder?: {
+    orderId: string;
+    symbol: string;
+    amount: number;
+    stopPrice: number;
+    limitPrice: number;
+  };
   error?: string;
 }
 
@@ -127,4 +150,65 @@ export async function openPosition(
       `市价买入失败: ${buyError instanceof Error ? buyError.message : '未知错误'}`
     );
   }
+}
+
+/**
+ * 更新止损单
+ * 1. 撤销旧止损单
+ * 2. 挂新止损单
+ */
+export async function updateStopLoss(
+  params: UpdateStopLossParams
+): Promise<UpdateStopLossResult> {
+  const { exchangeName, credentials, symbol, amount, oldStopLossOrderId, newStopPrice } = params;
+
+  try {
+    // 步骤 1: 撤销旧止损单
+    await cancelOrder(exchangeName, credentials, oldStopLossOrderId, symbol);
+
+    // 步骤 2: 挂新止损单
+    const limitPrice = newStopPrice * 0.999;
+    const newStopLossOrder = await createStopLossOrder(
+      exchangeName,
+      credentials,
+      symbol,
+      amount,
+      newStopPrice,
+      limitPrice
+    );
+
+    return {
+      success: true,
+      oldOrderId: oldStopLossOrderId,
+      newStopLossOrder: {
+        orderId: newStopLossOrder.orderId,
+        symbol: newStopLossOrder.symbol,
+        amount: newStopLossOrder.amount,
+        stopPrice: newStopLossOrder.stopPrice,
+        limitPrice: newStopLossOrder.limitPrice,
+      },
+    };
+  } catch (error) {
+    return {
+      success: false,
+      oldOrderId: oldStopLossOrderId,
+      error: error instanceof Error ? error.message : '更新止损单失败',
+    };
+  }
+}
+
+/**
+ * 保本逻辑
+ * 当价格上涨 2% 时，将止损价更新为入场价（保本）
+ */
+export function shouldBreakEven(entryPrice: number, currentPrice: number): boolean {
+  const priceIncrease = (currentPrice - entryPrice) / entryPrice;
+  return priceIncrease >= 0.02; // 上涨 2%
+}
+
+/**
+ * 计算保本止损价
+ */
+export function calculateBreakEvenStopPrice(entryPrice: number): number {
+  return entryPrice; // 保本：止损价 = 入场价
 }
