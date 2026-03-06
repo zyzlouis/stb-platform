@@ -1,13 +1,13 @@
 # STB 智慧管家 - 开发进度
 
-**最后更新**：2026-03-07 00:40
+**最后更新**：2026-03-07 01:00
 
 ---
 
 ## 项目状态
 
 **当前阶段**：交易所集成
-**进度**：36.7% (11/30 功能完成)
+**进度**：40.0% (12/30 功能完成)
 
 ---
 
@@ -24,14 +24,17 @@
 - [2026-03-06 23:30] ✅ **exchange-003：连通性测试**
 - [2026-03-07 00:15] ✅ **exchange-004：市价买入**
 - [2026-03-07 00:40] ✅ **exchange-005：市价卖出**
-  - 在 exchange.ts 中添加 marketSell() 函数
-  - 支持 BTC/USDT 和 ETH/USDT 交易对
-  - 创建 POST /api/exchange/market-sell 端点
-  - 参数验证：交易所、交易对、数量必须大于 0
-  - 返回订单信息：orderId、symbol、amount、cost、price
-  - 用于风控回滚机制
-  - 编写 8 个测试（3 个服务层 + 5 个 API 层）
-  - 所有测试通过（29/29）
+- [2026-03-07 01:00] ✅ **exchange-006：止损单挂单**
+  - 在 exchange.ts 中添加 createStopLossOrder() 函数
+  - 支持 Binance 和 OKX 交易所
+  - Binance 使用 STOP_LOSS_LIMIT 订单类型
+  - OKX 使用条件单（stopLossPrice 参数）
+  - 创建 POST /api/exchange/stop-loss-order 端点
+  - 参数验证：交易所、交易对、数量、止损价、限价价
+  - 价格逻辑验证：限价应低于或等于止损价
+  - 返回订单信息：orderId、symbol、amount、stopPrice、limitPrice
+  - 编写 9 个测试（3 个服务层 + 6 个 API 层）
+  - 所有测试通过（38/38）
 
 ---
 
@@ -43,10 +46,9 @@
 
 ## 下一步
 
-**exchange-006：止损单挂单**
-- 实现止损限价单挂单功能
-- 成功挂出止损单
-- 可以在交易所看到
+**exchange-007：止损单撤单**
+- 实现撤销止损单功能
+- 成功撤销止损单
 
 ---
 
@@ -57,6 +59,12 @@
 ---
 
 ## 技术决策记录
+
+### 2026-03-07：止损单实现
+- Binance 使用 STOP_LOSS_LIMIT 订单类型，需要 stopPrice 参数
+- OKX 使用条件单，需要 stopLossPrice 参数
+- 限价价格应低于或等于止损价格（卖单逻辑）
+- **理由**：不同交易所的止损单实现方式不同，需要分别处理
 
 ### 2026-03-07：市价卖出实现
 - 使用 CCXT 的 createMarketSellOrder() 方法

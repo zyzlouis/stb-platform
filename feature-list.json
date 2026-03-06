@@ -108,7 +108,7 @@
       "description": "实现止损限价单挂单功能",
       "phase": "交易所集成",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "成功挂出止损单，可以在交易所看到"
     },
     {
