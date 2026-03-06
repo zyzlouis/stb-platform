@@ -99,7 +99,7 @@
       "description": "实现市价卖出功能，用于风控回滚",
       "phase": "交易所集成",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "调用 API 成功平仓"
     },
     {
