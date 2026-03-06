@@ -35,6 +35,10 @@ export async function buildApp() {
     timeWindow: '1 minute',
   });
 
+  // 注册路由
+  const { exchangeRoutes } = await import('./routes/exchange');
+  await app.register(exchangeRoutes);
+
   // 健康检查
   app.get('/health', async () => {
     return { status: 'ok', timestamp: new Date().toISOString() };
