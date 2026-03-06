@@ -45,7 +45,7 @@
       "description": "集成 Sentry 错误追踪，前后端都配置",
       "phase": "基础设施",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "手动触发错误，Sentry 收到报告"
     },
     {

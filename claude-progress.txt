@@ -1,13 +1,13 @@
 # STB 智慧管家 - 开发进度
 
-**最后更新**：2026-03-06 15:40
+**最后更新**：2026-03-06 16:00
 
 ---
 
 ## 项目状态
 
 **当前阶段**：基础设施搭建
-**进度**：13.3% (4/30 功能完成)
+**进度**：16.7% (5/30 功能完成)
 
 ---
 
@@ -42,6 +42,13 @@
   - 配置 PostCSS 和 Tailwind
   - 创建首页展示（STB 智慧管家）
   - 测试编译通过
+- [2026-03-06 16:00] ✅ **infra-005：配置 Sentry**
+  - 安装 @sentry/node 和 @sentry/nextjs
+  - 配置后端 Sentry（sentry.ts + 全局错误处理）
+  - 配置前端 Sentry（client/server/edge config）
+  - 创建测试端点（/debug-sentry 和 /test-error）
+  - 创建 SENTRY.md 配置文档
+  - 测试编译通过
 
 ---
 
@@ -53,10 +60,10 @@
 
 ## 下一步
 
-**infra-005：配置 Sentry**
-- 集成 Sentry 错误追踪
-- 前后端都配置
-- 手动触发错误测试
+**infra-006：配置 Playwright**
+- 安装 Playwright
+- 编写测试框架和辅助函数
+- 运行示例测试
 
 ---
 
@@ -67,6 +74,12 @@
 ---
 
 ## 技术决策记录
+
+### 2026-03-06：Sentry 配置方式
+- 使用环境变量配置 DSN，未配置时不影响应用运行
+- 后端使用全局错误处理器捕获所有错误
+- 前端使用 Next.js 集成，自动捕获 React 错误
+- **理由**：灵活配置，开发环境可选，生产环境必需
 
 ### 2026-03-06：Tailwind CSS 版本选择
 - 使用 Tailwind CSS 3.4.19 而不是 4.x
@@ -102,3 +115,4 @@
 - 每个功能开发完成后会自动运行 Playwright 测试
 - 所有代码变更都会提交到 Git
 - 项目目录：`/Users/gaobing/Desktop/newWorld/stb-platform`
+- Sentry 配置详见 SENTRY.md

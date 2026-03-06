@@ -5,6 +5,7 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import * as Sentry from '@sentry/node';
 
 export async function buildApp() {
   const app = Fastify({
@@ -37,6 +38,26 @@ export async function buildApp() {
   // 健康检查
   app.get('/health', async () => {
     return { status: 'ok', timestamp: new Date().toISOString() };
+  });
+
+  // Sentry 测试端点（仅开发环境）
+  if (process.env.NODE_ENV !== 'production') {
+    app.get('/debug-sentry', async () => {
+      throw new Error('Sentry 测试错误');
+    });
+  }
+
+  // 全局错误处理
+  app.setErrorHandler((error, _request, reply) => {
+    // 发送错误到 Sentry
+    Sentry.captureException(error);
+
+    app.log.error(error);
+
+    reply.status(500).send({
+      error: 'Internal Server Error',
+      message: process.env.NODE_ENV === 'production' ? 'An error occurred' : (error as Error).message,
+    });
   });
 
   return app;

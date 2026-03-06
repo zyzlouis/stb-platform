@@ -2,7 +2,11 @@
  * STB API Server
  * 交易自动化平台后端服务
  */
+import { initSentry } from './sentry';
 import { buildApp } from './app';
+
+// 初始化 Sentry（必须在最开始）
+initSentry();
 
 const PORT = Number(process.env.PORT) || 4000;
 const HOST = process.env.HOST || '0.0.0.0';
