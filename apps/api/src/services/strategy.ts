@@ -212,3 +212,32 @@ export function shouldBreakEven(entryPrice: number, currentPrice: number): boole
 export function calculateBreakEvenStopPrice(entryPrice: number): number {
   return entryPrice; // 保本：止损价 = 入场价
 }
+
+/**
+ * 移动止盈逻辑
+ * 当价格创新高时，返回 true
+ */
+export function shouldUpdateTrailingStop(
+  currentPrice: number,
+  highestPrice: number
+): boolean {
+  return currentPrice > highestPrice;
+}
+
+/**
+ * 计算移动止盈止损价
+ * 止损价 = 最高价 × 0.98（从最高价回撤 2%）
+ */
+export function calculateTrailingStopPrice(highestPrice: number): number {
+  return highestPrice * 0.98;
+}
+
+/**
+ * 更新最高价
+ */
+export function updateHighestPrice(
+  currentPrice: number,
+  currentHighestPrice: number
+): number {
+  return Math.max(currentPrice, currentHighestPrice);
+}
