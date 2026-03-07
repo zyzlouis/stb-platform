@@ -216,7 +216,7 @@
       "description": "前端订阅 WebSocket，实时显示价格",
       "phase": "前端 UI",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "价格每秒更新，延迟 < 200ms"
     },
     {

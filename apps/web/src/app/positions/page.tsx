@@ -34,6 +34,8 @@ export default function PositionsPage() {
   const [confirmClose, setConfirmClose] = useState<string | null>(null);
   const [closing, setClosing] = useState<string | null>(null);
   const [closeResult, setCloseResult] = useState<ClosePositionResult | null>(null);
+  const [_priceUpdateTime, setPriceUpdateTime] = useState<number>(Date.now());
+  const [autoRefresh, setAutoRefresh] = useState(true);
 
   // 模拟持仓数据（实际应该从后端 API 获取）
   useEffect(() => {
@@ -65,6 +67,37 @@ export default function PositionsPage() {
       setPositions(mockPositions);
     }
   }, []);
+
+  // 价格自动刷新
+  useEffect(() => {
+    if (!autoRefresh || positions.length === 0) return;
+
+    const interval = setInterval(() => {
+      // 模拟价格更新（实际应该从后端 API 或 WebSocket 获取）
+      setPositions((prevPositions) =>
+        prevPositions.map((position) => {
+          // 模拟价格波动 ±0.5%
+          const priceChange = position.currentPrice * (Math.random() * 0.01 - 0.005);
+          const newPrice = position.currentPrice + priceChange;
+          const newValue = newPrice * position.amount;
+          const newPnl = newValue - position.cost;
+          const newPnlPercent = (newPnl / position.cost) * 100;
+
+          return {
+            ...position,
+            currentPrice: newPrice,
+            currentValue: newValue,
+            pnl: newPnl,
+            pnlPercent: newPnlPercent,
+          };
+        })
+      );
+
+      setPriceUpdateTime(Date.now());
+    }, 1000); // 每秒更新一次
+
+    return () => clearInterval(interval);
+  }, [autoRefresh, positions.length]);
 
   const handleClosePosition = async (position: Position) => {
     if (!position.apiKey || !position.secret) {
@@ -183,12 +216,31 @@ export default function PositionsPage() {
           >
             ← 返回交易
           </Link>
-          <Link
-            href="/"
-            className="text-blue-600 hover:text-blue-700 font-medium"
-          >
-            返回首页
-          </Link>
+          <div className="flex items-center gap-4">
+            {/* 价格更新指示器 */}
+            <div className="flex items-center gap-2 text-sm text-gray-600" data-testid="price-update-indicator">
+              <div className={`w-2 h-2 rounded-full ${autoRefresh ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
+              <span>{autoRefresh ? '实时更新' : '已暂停'}</span>
+            </div>
+            {/* 自动刷新开关 */}
+            <button
+              onClick={() => setAutoRefresh(!autoRefresh)}
+              className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                autoRefresh
+                  ? 'bg-green-600 hover:bg-green-700 text-white'
+                  : 'bg-gray-300 hover:bg-gray-400 text-gray-700'
+              }`}
+              data-testid="auto-refresh-toggle"
+            >
+              {autoRefresh ? '暂停刷新' : '开启刷新'}
+            </button>
+            <Link
+              href="/"
+              className="text-blue-600 hover:text-blue-700 font-medium"
+            >
+              返回首页
+            </Link>
+          </div>
         </div>
 
         {/* 页面标题 */}
