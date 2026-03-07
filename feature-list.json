@@ -1,6 +1,6 @@
 {
   "project": "STB 智慧管家",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "lastUpdated": "2026-03-07",
   "features": [
     {
@@ -263,6 +263,78 @@
       "priority": "P1",
       "passes": true,
       "verification": "首页显示跑马灯"
+    },
+    {
+      "id": "guard-001",
+      "name": "合约持仓扫描",
+      "description": "调用交易所 API 获取合约持仓和挂单，识别没有止损保护的持仓",
+      "phase": "智能监护",
+      "priority": "P2",
+      "passes": true,
+      "verification": "能正确识别有持仓但无止损单的合约"
+    },
+    {
+      "id": "guard-002",
+      "name": "自动挂止损单",
+      "description": "为无保护的合约持仓自动挂止损单，支持多头和空头",
+      "phase": "智能监护",
+      "priority": "P2",
+      "passes": false,
+      "verification": "自动为无止损的持仓挂单成功，止损价 = 开仓价 × (1 ± 止损百分比)"
+    },
+    {
+      "id": "guard-003",
+      "name": "监护配置管理",
+      "description": "数据库存储用户监护配置：开关、止损百分比、扫描频率、适用币种",
+      "phase": "智能监护",
+      "priority": "P2",
+      "passes": false,
+      "verification": "配置可以正确保存和读取"
+    },
+    {
+      "id": "guard-004",
+      "name": "定时扫描服务",
+      "description": "后台定时任务，按用户设置的频率自动扫描和挂单",
+      "phase": "智能监护",
+      "priority": "P2",
+      "passes": false,
+      "verification": "定时任务正常运行，日志记录每次扫描结果"
+    },
+    {
+      "id": "guard-005",
+      "name": "监护日志记录",
+      "description": "记录每次扫描、识别、挂单操作，包括成功和失败",
+      "phase": "智能监护",
+      "priority": "P2",
+      "passes": false,
+      "verification": "数据库中有完整的监护操作日志"
+    },
+    {
+      "id": "guard-ui-001",
+      "name": "监护配置页面",
+      "description": "前端页面：开关、止损百分比输入、扫描频率选择、币种多选",
+      "phase": "智能监护",
+      "priority": "P2",
+      "passes": false,
+      "verification": "用户可以修改配置并保存"
+    },
+    {
+      "id": "guard-ui-002",
+      "name": "监护日志展示",
+      "description": "前端展示监护历史：扫描时间、发现的持仓、挂单结果",
+      "phase": "智能监护",
+      "priority": "P2",
+      "passes": false,
+      "verification": "可以查看最近 30 天的监护日志"
+    },
+    {
+      "id": "guard-test-001",
+      "name": "监护功能测试",
+      "description": "单元测试 + E2E 测试监护流程",
+      "phase": "智能监护",
+      "priority": "P2",
+      "passes": false,
+      "verification": "测试通过，覆盖多头/空头、有无止损单等场景"
     }
   ]
 }
