@@ -5,6 +5,18 @@
 import { ExchangeName, ExchangeCredentials, createExchange } from './exchange';
 
 /**
+ * 止损单结果
+ */
+export interface StopLossResult {
+  success: boolean;
+  orderId?: string;
+  error?: string;
+  position: Position;
+  stopPrice: number;
+  limitPrice: number;
+}
+
+/**
  * 合约持仓信息
  */
 export interface Position {
@@ -205,3 +217,130 @@ export async function scanPositions(
     scanTime,
   };
 }
+
+/**
+ * 计算止损价格
+ * @param position 持仓信息
+ * @param stopLossPercentage 止损百分比（默认 2%）
+ */
+export function calculateStopLossPrice(
+  position: Position,
+  stopLossPercentage: number = 0.02
+): { stopPrice: number; limitPrice: number } {
+  const { entryPrice, side } = position;
+
+  let stopPrice: number;
+
+  if (side === 'long') {
+    // 多头：止损价 = 开仓价 × (1 - 止损百分比)
+    stopPrice = entryPrice * (1 - stopLossPercentage);
+  } else {
+    // 空头：止损价 = 开仓价 × (1 + 止损百分比)
+    stopPrice = entryPrice * (1 + stopLossPercentage);
+  }
+
+  // 限价价格略低于止损价（确保成交）
+  const limitPrice = stopPrice * 0.999;
+
+  return { stopPrice, limitPrice };
+}
+
+/**
+ * 为单个持仓创建止损单
+ */
+export async function createStopLossForPosition(
+  exchangeName: ExchangeName,
+  credentials: ExchangeCredentials,
+  position: Position,
+  stopLossPercentage: number = 0.02
+): Promise<StopLossResult> {
+  const exchange = createExchange(exchangeName, credentials);
+
+  try {
+    // 设置为合约模式
+    if (exchangeName === 'binance') {
+      exchange.options['defaultType'] = 'future';
+    } else if (exchangeName === 'okx') {
+      exchange.options['defaultType'] = 'swap';
+    }
+
+    // 计算止损价
+    const { stopPrice, limitPrice } = calculateStopLossPrice(position, stopLossPercentage);
+
+    // 确定订单方向（多头需要卖出止损，空头需要买入止损）
+    const side = position.side === 'long' ? 'sell' : 'buy';
+
+    // 创建止损单
+    let order;
+    if (exchangeName === 'binance') {
+      order = await exchange.createOrder(
+        position.symbol,
+        'STOP_MARKET', // 使用市价止损单，更容易成交
+        side,
+        position.contracts,
+        undefined,
+        {
+          stopPrice: stopPrice,
+        }
+      );
+    } else if (exchangeName === 'okx') {
+      order = await exchange.createOrder(
+        position.symbol,
+        'market',
+        side,
+        position.contracts,
+        undefined,
+        {
+          stopLossPrice: stopPrice,
+        }
+      );
+    } else {
+      throw new Error(`Unsupported exchange: ${exchangeName}`);
+    }
+
+    return {
+      success: true,
+      orderId: order.id,
+      position,
+      stopPrice,
+      limitPrice,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error',
+      position,
+      stopPrice: 0,
+      limitPrice: 0,
+    };
+  } finally {
+    if (exchange.has['close']) {
+      await exchange.close();
+    }
+  }
+}
+
+/**
+ * 批量为无保护持仓创建止损单
+ */
+export async function createStopLossForUnprotectedPositions(
+  exchangeName: ExchangeName,
+  credentials: ExchangeCredentials,
+  unprotectedPositions: UnprotectedPosition[],
+  stopLossPercentage: number = 0.02
+): Promise<StopLossResult[]> {
+  const results: StopLossResult[] = [];
+
+  for (const position of unprotectedPositions) {
+    const result = await createStopLossForPosition(
+      exchangeName,
+      credentials,
+      position,
+      stopLossPercentage
+    );
+    results.push(result);
+  }
+
+  return results;
+}
+

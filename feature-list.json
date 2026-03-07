@@ -279,7 +279,7 @@
       "description": "为无保护的合约持仓自动挂止损单，支持多头和空头",
       "phase": "智能监护",
       "priority": "P2",
-      "passes": false,
+      "passes": true,
       "verification": "自动为无止损的持仓挂单成功，止损价 = 开仓价 × (1 ± 止损百分比)"
     },
     {

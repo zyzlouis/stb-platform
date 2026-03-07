@@ -433,4 +433,293 @@ describe('持仓监护服务', () => {
       expect(result.unprotectedPositions[0].symbol).toBe('ETH/USDT:USDT');
     });
   });
+
+  describe('calculateStopLossPrice', () => {
+    it('应该正确计算多头持仓的止损价', () => {
+      const { calculateStopLossPrice } = require('../src/services/positionGuard');
+
+      const position = {
+        symbol: 'BTC/USDT:USDT',
+        side: 'long' as const,
+        contracts: 0.5,
+        entryPrice: 50000,
+        markPrice: 51000,
+        unrealizedPnl: 500,
+        leverage: 10,
+        timestamp: Date.now(),
+      };
+
+      const { stopPrice, limitPrice } = calculateStopLossPrice(position, 0.02);
+
+      expect(stopPrice).toBe(49000); // 50000 * (1 - 0.02)
+      expect(limitPrice).toBe(48951); // 49000 * 0.999
+    });
+
+    it('应该正确计算空头持仓的止损价', () => {
+      const { calculateStopLossPrice } = require('../src/services/positionGuard');
+
+      const position = {
+        symbol: 'ETH/USDT:USDT',
+        side: 'short' as const,
+        contracts: 2,
+        entryPrice: 3000,
+        markPrice: 2950,
+        unrealizedPnl: 100,
+        leverage: 5,
+        timestamp: Date.now(),
+      };
+
+      const { stopPrice, limitPrice } = calculateStopLossPrice(position, 0.02);
+
+      expect(stopPrice).toBe(3060); // 3000 * (1 + 0.02)
+      expect(limitPrice).toBe(3056.94); // 3060 * 0.999
+    });
+
+    it('应该支持自定义止损百分比', () => {
+      const { calculateStopLossPrice } = require('../src/services/positionGuard');
+
+      const position = {
+        symbol: 'BTC/USDT:USDT',
+        side: 'long' as const,
+        contracts: 0.5,
+        entryPrice: 50000,
+        markPrice: 51000,
+        unrealizedPnl: 500,
+        leverage: 10,
+        timestamp: Date.now(),
+      };
+
+      const { stopPrice } = calculateStopLossPrice(position, 0.05); // 5% 止损
+
+      expect(stopPrice).toBe(47500); // 50000 * (1 - 0.05)
+    });
+  });
+
+  describe('createStopLossForPosition', () => {
+    it('应该为多头持仓创建卖出止损单', async () => {
+      const { createStopLossForPosition } = require('../src/services/positionGuard');
+
+      const position = {
+        symbol: 'BTC/USDT:USDT',
+        side: 'long' as const,
+        contracts: 0.5,
+        entryPrice: 50000,
+        markPrice: 51000,
+        unrealizedPnl: 500,
+        leverage: 10,
+        timestamp: Date.now(),
+      };
+
+      const mockExchange = {
+        options: {} as any,
+        createOrder: jest.fn().mockResolvedValue({
+          id: 'order-123',
+          symbol: 'BTC/USDT:USDT',
+          type: 'STOP_MARKET',
+          side: 'sell',
+          amount: 0.5,
+        }),
+        has: { close: true },
+        close: jest.fn(),
+      };
+
+      (exchangeService.createExchange as jest.Mock).mockReturnValue(mockExchange);
+
+      const result = await createStopLossForPosition('binance', mockCredentials, position, 0.02);
+
+      expect(result.success).toBe(true);
+      expect(result.orderId).toBe('order-123');
+      expect(result.stopPrice).toBe(49000);
+      expect(mockExchange.createOrder).toHaveBeenCalledWith(
+        'BTC/USDT:USDT',
+        'STOP_MARKET',
+        'sell',
+        0.5,
+        undefined,
+        { stopPrice: 49000 }
+      );
+    });
+
+    it('应该为空头持仓创建买入止损单', async () => {
+      const { createStopLossForPosition } = require('../src/services/positionGuard');
+
+      const position = {
+        symbol: 'ETH/USDT:USDT',
+        side: 'short' as const,
+        contracts: 2,
+        entryPrice: 3000,
+        markPrice: 2950,
+        unrealizedPnl: 100,
+        leverage: 5,
+        timestamp: Date.now(),
+      };
+
+      const mockExchange = {
+        options: {} as any,
+        createOrder: jest.fn().mockResolvedValue({
+          id: 'order-456',
+          symbol: 'ETH/USDT:USDT',
+          type: 'STOP_MARKET',
+          side: 'buy',
+          amount: 2,
+        }),
+        has: { close: true },
+        close: jest.fn(),
+      };
+
+      (exchangeService.createExchange as jest.Mock).mockReturnValue(mockExchange);
+
+      const result = await createStopLossForPosition('binance', mockCredentials, position, 0.02);
+
+      expect(result.success).toBe(true);
+      expect(result.orderId).toBe('order-456');
+      expect(result.stopPrice).toBe(3060);
+      expect(mockExchange.createOrder).toHaveBeenCalledWith(
+        'ETH/USDT:USDT',
+        'STOP_MARKET',
+        'buy',
+        2,
+        undefined,
+        { stopPrice: 3060 }
+      );
+    });
+
+    it('应该处理挂单失败的情况', async () => {
+      const { createStopLossForPosition } = require('../src/services/positionGuard');
+
+      const position = {
+        symbol: 'BTC/USDT:USDT',
+        side: 'long' as const,
+        contracts: 0.5,
+        entryPrice: 50000,
+        markPrice: 51000,
+        unrealizedPnl: 500,
+        leverage: 10,
+        timestamp: Date.now(),
+      };
+
+      const mockExchange = {
+        options: {} as any,
+        createOrder: jest.fn().mockRejectedValue(new Error('Insufficient margin')),
+        has: { close: true },
+        close: jest.fn(),
+      };
+
+      (exchangeService.createExchange as jest.Mock).mockReturnValue(mockExchange);
+
+      const result = await createStopLossForPosition('binance', mockCredentials, position, 0.02);
+
+      expect(result.success).toBe(false);
+      expect(result.error).toBe('Insufficient margin');
+      expect(result.orderId).toBeUndefined();
+    });
+  });
+
+  describe('createStopLossForUnprotectedPositions', () => {
+    it('应该批量为多个持仓创建止损单', async () => {
+      const { createStopLossForUnprotectedPositions } = require('../src/services/positionGuard');
+
+      const unprotectedPositions = [
+        {
+          symbol: 'BTC/USDT:USDT',
+          side: 'long' as const,
+          contracts: 0.5,
+          entryPrice: 50000,
+          markPrice: 51000,
+          unrealizedPnl: 500,
+          leverage: 10,
+          timestamp: Date.now(),
+          reason: '未找到对应的止损单',
+        },
+        {
+          symbol: 'ETH/USDT:USDT',
+          side: 'short' as const,
+          contracts: 2,
+          entryPrice: 3000,
+          markPrice: 2950,
+          unrealizedPnl: 100,
+          leverage: 5,
+          timestamp: Date.now(),
+          reason: '未找到对应的止损单',
+        },
+      ];
+
+      const mockExchange = {
+        options: {} as any,
+        createOrder: jest.fn()
+          .mockResolvedValueOnce({ id: 'order-1' })
+          .mockResolvedValueOnce({ id: 'order-2' }),
+        has: { close: true },
+        close: jest.fn(),
+      };
+
+      (exchangeService.createExchange as jest.Mock).mockReturnValue(mockExchange);
+
+      const results = await createStopLossForUnprotectedPositions(
+        'binance',
+        mockCredentials,
+        unprotectedPositions,
+        0.02
+      );
+
+      expect(results).toHaveLength(2);
+      expect(results[0].success).toBe(true);
+      expect(results[0].orderId).toBe('order-1');
+      expect(results[1].success).toBe(true);
+      expect(results[1].orderId).toBe('order-2');
+      expect(mockExchange.createOrder).toHaveBeenCalledTimes(2);
+    });
+
+    it('应该处理部分成功的情况', async () => {
+      const { createStopLossForUnprotectedPositions } = require('../src/services/positionGuard');
+
+      const unprotectedPositions = [
+        {
+          symbol: 'BTC/USDT:USDT',
+          side: 'long' as const,
+          contracts: 0.5,
+          entryPrice: 50000,
+          markPrice: 51000,
+          unrealizedPnl: 500,
+          leverage: 10,
+          timestamp: Date.now(),
+          reason: '未找到对应的止损单',
+        },
+        {
+          symbol: 'ETH/USDT:USDT',
+          side: 'short' as const,
+          contracts: 2,
+          entryPrice: 3000,
+          markPrice: 2950,
+          unrealizedPnl: 100,
+          leverage: 5,
+          timestamp: Date.now(),
+          reason: '未找到对应的止损单',
+        },
+      ];
+
+      const mockExchange = {
+        options: {} as any,
+        createOrder: jest.fn()
+          .mockResolvedValueOnce({ id: 'order-1' })
+          .mockRejectedValueOnce(new Error('Failed')),
+        has: { close: true },
+        close: jest.fn(),
+      };
+
+      (exchangeService.createExchange as jest.Mock).mockReturnValue(mockExchange);
+
+      const results = await createStopLossForUnprotectedPositions(
+        'binance',
+        mockCredentials,
+        unprotectedPositions,
+        0.02
+      );
+
+      expect(results).toHaveLength(2);
+      expect(results[0].success).toBe(true);
+      expect(results[1].success).toBe(false);
+      expect(results[1].error).toBe('Failed');
+    });
+  });
 });
