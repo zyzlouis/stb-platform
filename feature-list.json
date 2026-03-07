@@ -189,7 +189,7 @@
       "description": "金额输入、币种选择、买入按钮",
       "phase": "前端 UI",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "Playwright 测试：输入 500 USDT，点击买入，显示成功"
     },
     {

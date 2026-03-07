@@ -20,12 +20,20 @@ export default function Home() {
             <p className="text-gray-600">峰值回撤 -2%</p>
           </div>
         </div>
-        <Link
-          href="/settings"
-          className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors"
-        >
-          开始使用
-        </Link>
+        <div className="flex gap-4 justify-center">
+          <Link
+            href="/settings"
+            className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors"
+          >
+            API 设置
+          </Link>
+          <Link
+            href="/trade"
+            className="inline-block bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors"
+          >
+            开始交易
+          </Link>
+        </div>
       </div>
     </main>
   )
