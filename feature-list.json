@@ -315,7 +315,7 @@
       "description": "前端页面：开关、止损百分比输入、扫描频率选择、币种多选",
       "phase": "智能监护",
       "priority": "P2",
-      "passes": false,
+      "passes": true,
       "verification": "用户可以修改配置并保存"
     },
     {
@@ -324,7 +324,7 @@
       "description": "前端展示监护历史：扫描时间、发现的持仓、挂单结果",
       "phase": "智能监护",
       "priority": "P2",
-      "passes": false,
+      "passes": true,
       "verification": "可以查看最近 30 天的监护日志"
     },
     {

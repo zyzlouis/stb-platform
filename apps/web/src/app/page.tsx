@@ -99,6 +99,12 @@ export default function Home() {
           >
             持仓看板
           </Link>
+          <Link
+            href="/guard"
+            className="inline-block bg-orange-600 hover:bg-orange-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors"
+          >
+            智能监护
+          </Link>
         </div>
         <div className="mt-4">
           <Link
