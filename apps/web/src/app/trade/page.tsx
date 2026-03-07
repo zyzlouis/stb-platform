@@ -104,12 +104,20 @@ export default function TradePage() {
       <div className="max-w-4xl mx-auto">
         {/* 导航 */}
         <div className="mb-6">
-          <Link
-            href="/settings"
-            className="text-blue-600 hover:text-blue-700 font-medium"
-          >
-            ← 返回设置
-          </Link>
+          <div className="flex gap-4">
+            <Link
+              href="/settings"
+              className="text-blue-600 hover:text-blue-700 font-medium"
+            >
+              ← 返回设置
+            </Link>
+            <Link
+              href="/positions"
+              className="text-purple-600 hover:text-purple-700 font-medium"
+            >
+              查看持仓 →
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

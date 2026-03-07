@@ -198,7 +198,7 @@
       "description": "显示当前持仓、浮动盈亏、动态止损价",
       "phase": "前端 UI",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "Playwright 测试：开仓后，看板显示持仓信息"
     },
     {

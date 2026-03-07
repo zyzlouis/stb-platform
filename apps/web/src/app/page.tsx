@@ -33,6 +33,12 @@ export default function Home() {
           >
             开始交易
           </Link>
+          <Link
+            href="/positions"
+            className="inline-block bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors"
+          >
+            持仓看板
+          </Link>
         </div>
       </div>
     </main>
