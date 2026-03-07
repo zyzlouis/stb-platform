@@ -180,7 +180,7 @@
       "description": "用户可以输入和测试 API Key",
       "phase": "前端 UI",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "Playwright 测试：输入 API Key，点击测试，显示成功"
     },
     {

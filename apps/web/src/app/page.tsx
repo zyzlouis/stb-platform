@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 export default function Home() {
   return (
     <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
@@ -8,7 +10,7 @@ export default function Home() {
         <p className="text-xl text-gray-600 mb-8">
           交易自动化平台 - 开仓即风控
         </p>
-        <div className="flex gap-4 justify-center">
+        <div className="flex gap-4 justify-center mb-8">
           <div className="bg-white rounded-lg shadow-md p-6">
             <h2 className="text-lg font-semibold text-gray-800 mb-2">止损保护</h2>
             <p className="text-gray-600">入场价 × 0.98</p>
@@ -18,6 +20,12 @@ export default function Home() {
             <p className="text-gray-600">峰值回撤 -2%</p>
           </div>
         </div>
+        <Link
+          href="/settings"
+          className="inline-block bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors"
+        >
+          开始使用
+        </Link>
       </div>
     </main>
   )
