@@ -333,7 +333,7 @@
       "description": "单元测试 + E2E 测试监护流程",
       "phase": "智能监护",
       "priority": "P2",
-      "passes": false,
+      "passes": true,
       "verification": "测试通过，覆盖多头/空头、有无止损单等场景"
     }
   ]
