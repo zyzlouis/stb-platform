@@ -234,7 +234,7 @@
       "description": "计算累计交易量",
       "phase": "数据可视化",
       "priority": "P1",
-      "passes": false,
+      "passes": true,
       "verification": "SQL 查询返回正确的 GMV"
     },
     {
@@ -243,7 +243,7 @@
       "description": "计算策略挽回的本金",
       "phase": "数据可视化",
       "priority": "P1",
-      "passes": false,
+      "passes": true,
       "verification": "SQL 查询返回正确的挽回金额"
     },
     {
