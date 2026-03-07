@@ -207,7 +207,7 @@
       "description": "红色按钮，二次确认后平仓",
       "phase": "前端 UI",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "Playwright 测试：点击平仓，确认，持仓清空"
     },
     {

@@ -18,12 +18,22 @@ interface Position {
   stopLossOrderId: string;
   status: 'active' | 'break_even' | 'trailing';
   openedAt: number;
+  apiKey?: string;
+  secret?: string;
+}
+
+interface ClosePositionResult {
+  success: boolean;
+  message: string;
 }
 
 export default function PositionsPage() {
   const [positions, setPositions] = useState<Position[]>([]);
   const [loading, _setLoading] = useState(false);
   const [error, _setError] = useState<string | null>(null);
+  const [confirmClose, setConfirmClose] = useState<string | null>(null);
+  const [closing, setClosing] = useState<string | null>(null);
+  const [closeResult, setCloseResult] = useState<ClosePositionResult | null>(null);
 
   // 模拟持仓数据（实际应该从后端 API 获取）
   useEffect(() => {
@@ -45,6 +55,8 @@ export default function PositionsPage() {
         stopLossOrderId: 'stop-123',
         status: 'break_even',
         openedAt: Date.now() - 3600000,
+        apiKey: 'test-key',
+        secret: 'test-secret',
       },
     ];
 
@@ -53,6 +65,61 @@ export default function PositionsPage() {
       setPositions(mockPositions);
     }
   }, []);
+
+  const handleClosePosition = async (position: Position) => {
+    if (!position.apiKey || !position.secret) {
+      setCloseResult({
+        success: false,
+        message: '缺少 API 凭证',
+      });
+      return;
+    }
+
+    setClosing(position.id);
+    setCloseResult(null);
+
+    try {
+      // 调用后端 API 进行市价卖出
+      const response = await fetch('http://localhost:4000/api/exchange/market-sell', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          exchange: position.exchange,
+          apiKey: position.apiKey,
+          secret: position.secret,
+          symbol: position.symbol,
+          amount: position.amount,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setCloseResult({
+          success: true,
+          message: '平仓成功',
+        });
+
+        // 从列表中移除该持仓
+        setPositions((prev) => prev.filter((p) => p.id !== position.id));
+        setConfirmClose(null);
+      } else {
+        setCloseResult({
+          success: false,
+          message: data.error || '平仓失败',
+        });
+      }
+    } catch (error) {
+      setCloseResult({
+        success: false,
+        message: error instanceof Error ? error.message : '网络错误',
+      });
+    } finally {
+      setClosing(null);
+    }
+  };
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -158,6 +225,27 @@ export default function PositionsPage() {
             </p>
           </div>
         </div>
+
+        {/* 平仓结果提示 */}
+        {closeResult && (
+          <div
+            className={`mb-6 p-4 rounded-lg ${
+              closeResult.success
+                ? 'bg-green-50 border border-green-200'
+                : 'bg-red-50 border border-red-200'
+            }`}
+            data-testid="close-result"
+          >
+            <p
+              className={`font-medium ${
+                closeResult.success ? 'text-green-800' : 'text-red-800'
+              }`}
+            >
+              {closeResult.success ? '✓ ' : '✗ '}
+              {closeResult.message}
+            </p>
+          </div>
+        )}
 
         {/* 持仓列表 */}
         {loading && (
@@ -295,13 +383,60 @@ export default function PositionsPage() {
 
                     {/* 平仓按钮 */}
                     <button
-                      className="w-full mt-4 bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+                      onClick={() => setConfirmClose(position.id)}
+                      disabled={closing === position.id}
+                      className="w-full mt-4 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
                       data-testid="close-position-button"
                     >
-                      平仓
+                      {closing === position.id ? '平仓中...' : '平仓'}
                     </button>
                   </div>
                 </div>
+
+                {/* 确认对话框 */}
+                {confirmClose === position.id && (
+                  <div
+                    className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+                    data-testid="confirm-dialog"
+                  >
+                    <div className="bg-white rounded-lg shadow-xl p-6 max-w-md mx-4">
+                      <h3 className="text-xl font-bold text-gray-900 mb-4">
+                        确认平仓
+                      </h3>
+                      <p className="text-gray-700 mb-6">
+                        确定要平仓 {position.symbol} 吗？
+                        <br />
+                        <span className="text-sm text-gray-600">
+                          当前盈亏：
+                          <span
+                            className={
+                              position.pnl >= 0 ? 'text-green-600' : 'text-red-600'
+                            }
+                          >
+                            {formatCurrency(position.pnl)}
+                          </span>
+                        </span>
+                      </p>
+                      <div className="flex gap-4">
+                        <button
+                          onClick={() => setConfirmClose(null)}
+                          className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg transition-colors"
+                          data-testid="cancel-button"
+                        >
+                          取消
+                        </button>
+                        <button
+                          onClick={() => handleClosePosition(position)}
+                          disabled={closing === position.id}
+                          className="flex-1 bg-red-600 hover:bg-red-700 disabled:bg-gray-400 text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+                          data-testid="confirm-button"
+                        >
+                          {closing === position.id ? '平仓中...' : '确认平仓'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
