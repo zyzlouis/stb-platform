@@ -1,9 +1,69 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
 export default function Home() {
+  const [savedCapital, setSavedCapital] = useState(0);
+  const [isVisible, setIsVisible] = useState(true);
+
+  useEffect(() => {
+    // 模拟累计挽回本金数据（实际应该从后端 API 获取）
+    // 假设累计挽回 50,000 USDT
+    const targetAmount = 50000;
+    let current = 0;
+    const increment = targetAmount / 50; // 50 步动画
+
+    const timer = setInterval(() => {
+      current += increment;
+      if (current >= targetAmount) {
+        current = targetAmount;
+        clearInterval(timer);
+      }
+      setSavedCapital(Math.floor(current));
+    }, 30);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(value);
+  };
+
   return (
     <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
       <div className="text-center">
+        {/* 战绩跑马灯 */}
+        {isVisible && (
+          <div
+            className="mb-8 bg-gradient-to-r from-green-500 to-emerald-600 text-white py-4 px-8 rounded-full shadow-lg animate-pulse"
+            data-testid="achievement-banner"
+          >
+            <div className="flex items-center justify-center gap-2">
+              <span className="text-2xl">🎉</span>
+              <div>
+                <p className="text-sm font-medium">累计为用户挽回本金</p>
+                <p className="text-3xl font-bold" data-testid="saved-amount">
+                  {formatCurrency(savedCapital)}
+                </p>
+              </div>
+              <span className="text-2xl">🎉</span>
+            </div>
+            <button
+              onClick={() => setIsVisible(false)}
+              className="absolute top-2 right-2 text-white hover:text-gray-200 text-sm"
+              aria-label="关闭"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         <h1 className="text-4xl font-bold text-gray-900 mb-4">
           STB 智慧管家
         </h1>

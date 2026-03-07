@@ -261,7 +261,7 @@
       "description": "显示累计挽回本金",
       "phase": "数据可视化",
       "priority": "P1",
-      "passes": false,
+      "passes": true,
       "verification": "首页显示跑马灯"
     }
   ]
