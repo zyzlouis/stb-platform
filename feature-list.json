@@ -225,7 +225,7 @@
       "description": "Playwright 自动化测试完整流程",
       "phase": "测试",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "测试通过，无错误"
     },
     {
