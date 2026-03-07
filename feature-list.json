@@ -162,7 +162,7 @@
       "description": "价格创新高时，止损价跟随最高价 - 2%",
       "phase": "策略引擎",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "模拟价格持续上涨，止损单持续更新"
     },
     {
