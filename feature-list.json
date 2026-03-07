@@ -297,7 +297,7 @@
       "description": "后台定时任务，按用户设置的频率自动扫描和挂单",
       "phase": "智能监护",
       "priority": "P2",
-      "passes": false,
+      "passes": true,
       "verification": "定时任务正常运行，日志记录每次扫描结果"
     },
     {
@@ -306,7 +306,7 @@
       "description": "记录每次扫描、识别、挂单操作，包括成功和失败",
       "phase": "智能监护",
       "priority": "P2",
-      "passes": false,
+      "passes": true,
       "verification": "数据库中有完整的监护操作日志"
     },
     {
