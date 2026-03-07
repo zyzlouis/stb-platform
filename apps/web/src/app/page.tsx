@@ -40,6 +40,14 @@ export default function Home() {
             持仓看板
           </Link>
         </div>
+        <div className="mt-4">
+          <Link
+            href="/admin"
+            className="inline-block text-gray-600 hover:text-gray-800 text-sm font-medium"
+          >
+            管理后台 →
+          </Link>
+        </div>
       </div>
     </main>
   )

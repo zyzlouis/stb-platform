@@ -252,7 +252,7 @@
       "description": "使用 Recharts 绘制 GMV 趋势",
       "phase": "数据可视化",
       "priority": "P1",
-      "passes": false,
+      "passes": true,
       "verification": "访问 /admin，看到折线图"
     },
     {
