@@ -1,7 +1,7 @@
 {
   "project": "STB 智慧管家",
   "version": "1.0.0",
-  "lastUpdated": "2026-03-06",
+  "lastUpdated": "2026-03-07",
   "features": [
     {
       "id": "infra-001",
@@ -171,7 +171,7 @@
       "description": "记录 6 个关键节点的日志",
       "phase": "策略引擎",
       "priority": "P0",
-      "passes": false,
+      "passes": true,
       "verification": "数据库中有完整的日志记录"
     },
     {

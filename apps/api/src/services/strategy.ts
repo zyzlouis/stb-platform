@@ -10,12 +10,14 @@ import {
   type ExchangeName,
   type ExchangeCredentials,
 } from './exchange';
+import { StrategyLogger } from './strategyLogger';
 
 export interface OpenPositionParams {
   exchangeName: ExchangeName;
   credentials: ExchangeCredentials;
   symbol: string;
   amount: number; // USDT 金额
+  logger?: StrategyLogger; // 可选的日志记录器
 }
 
 export interface OpenPositionResult {
@@ -45,6 +47,11 @@ export interface UpdateStopLossParams {
   amount: number; // 持仓数量
   oldStopLossOrderId: string;
   newStopPrice: number;
+  logger?: StrategyLogger; // 可选的日志记录器
+  reason?: 'break_even' | 'trailing_stop'; // 更新原因
+  entryPrice?: number; // 入场价（保本时需要）
+  highestPrice?: number; // 最高价（移动止盈时需要）
+  currentPrice?: number; // 当前价
 }
 
 export interface UpdateStopLossResult {
@@ -69,11 +76,22 @@ export interface UpdateStopLossResult {
 export async function openPosition(
   params: OpenPositionParams
 ): Promise<OpenPositionResult> {
-  const { exchangeName, credentials, symbol, amount } = params;
+  const { exchangeName, credentials, symbol, amount, logger } = params;
 
   try {
     // 步骤 1: 市价买入
     const buyOrder = await marketBuy(exchangeName, credentials, symbol, amount);
+
+    // 记录开仓买入事件
+    if (logger) {
+      logger.logPositionOpened({
+        symbol: buyOrder.symbol,
+        orderId: buyOrder.orderId,
+        amount: buyOrder.amount,
+        price: buyOrder.price,
+        cost: buyOrder.cost,
+      });
+    }
 
     // 计算止损价格：入场价 × 0.98（2% 止损）
     const entryPrice = buyOrder.price;
@@ -91,6 +109,17 @@ export async function openPosition(
         stopPrice,
         limitPrice
       );
+
+      // 记录止损单挂单事件
+      if (logger) {
+        logger.logStopLossCreated({
+          symbol: stopLossOrder.symbol,
+          orderId: stopLossOrder.orderId,
+          amount: stopLossOrder.amount,
+          stopPrice: stopLossOrder.stopPrice,
+          limitPrice: stopLossOrder.limitPrice,
+        });
+      }
 
       return {
         success: true,
@@ -114,6 +143,16 @@ export async function openPosition(
       try {
         await marketSell(exchangeName, credentials, symbol, buyOrder.amount);
 
+        // 记录风控回滚成功事件
+        if (logger) {
+          logger.logRiskRollback({
+            symbol: buyOrder.symbol,
+            amount: buyOrder.amount,
+            reason: `止损单挂单失败: ${stopLossError instanceof Error ? stopLossError.message : '未知错误'}`,
+            rollbackSuccess: true,
+          });
+        }
+
         return {
           success: false,
           buyOrder: {
@@ -129,6 +168,16 @@ export async function openPosition(
           }`,
         };
       } catch (rollbackError) {
+        // 记录风控回滚失败事件
+        if (logger) {
+          logger.logRiskRollback({
+            symbol: buyOrder.symbol,
+            amount: buyOrder.amount,
+            reason: `止损单挂单失败且回滚失败: ${rollbackError instanceof Error ? rollbackError.message : '未知错误'}`,
+            rollbackSuccess: false,
+          });
+        }
+
         return {
           success: false,
           buyOrder: {
@@ -160,7 +209,19 @@ export async function openPosition(
 export async function updateStopLoss(
   params: UpdateStopLossParams
 ): Promise<UpdateStopLossResult> {
-  const { exchangeName, credentials, symbol, amount, oldStopLossOrderId, newStopPrice } = params;
+  const {
+    exchangeName,
+    credentials,
+    symbol,
+    amount,
+    oldStopLossOrderId,
+    newStopPrice,
+    logger,
+    reason,
+    entryPrice,
+    highestPrice,
+    currentPrice,
+  } = params;
 
   try {
     // 步骤 1: 撤销旧止损单
@@ -176,6 +237,27 @@ export async function updateStopLoss(
       newStopPrice,
       limitPrice
     );
+
+    // 记录保本或移动止盈触发事件
+    if (logger && reason === 'break_even' && entryPrice && currentPrice) {
+      logger.logBreakEvenTriggered({
+        symbol,
+        entryPrice,
+        currentPrice,
+        newStopPrice,
+        oldStopLossOrderId,
+        newStopLossOrderId: newStopLossOrder.orderId,
+      });
+    } else if (logger && reason === 'trailing_stop' && highestPrice && currentPrice) {
+      logger.logTrailingStopTriggered({
+        symbol,
+        highestPrice,
+        currentPrice,
+        newStopPrice,
+        oldStopLossOrderId,
+        newStopLossOrderId: newStopLossOrder.orderId,
+      });
+    }
 
     return {
       success: true,
