@@ -18,6 +18,8 @@ model User {
   apiCredentials ApiCredential[]
   orders         Order[]
   actionLogs     UserActionLog[]
+  guardConfig    GuardConfig?
+  guardLogs      GuardLog[]
 
   @@map("users")
 }
@@ -95,3 +97,41 @@ model UserActionLog {
   @@index([createdAt])
   @@map("user_action_logs")
 }
+
+// 监护配置表
+model GuardConfig {
+  id                  String   @id @default(uuid())
+  userId              String   @unique @map("user_id")
+  enabled             Boolean  @default(false) // 是否启用监护
+  stopLossPercentage  Decimal  @default(0.02) @map("stop_loss_percentage") @db.Decimal(5, 4) // 止损百分比，默认 2%
+  scanIntervalMinutes Int      @default(5) @map("scan_interval_minutes") // 扫描频率（分钟），默认 5 分钟
+  enabledSymbols      String[] @map("enabled_symbols") // 适用币种列表，如 ["BTC/USDT:USDT", "ETH/USDT:USDT"]
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("guard_configs")
+}
+
+// 监护日志表
+model GuardLog {
+  id                    String   @id @default(uuid())
+  userId                String   @map("user_id")
+  scanTime              DateTime @map("scan_time") // 扫描时间
+  totalPositions        Int      @map("total_positions") // 总持仓数
+  protectedPositions    Int      @map("protected_positions") // 有保护的持仓数
+  unprotectedPositions  Int      @map("unprotected_positions") // 无保护的持仓数
+  stopLossCreated       Int      @map("stop_loss_created") // 成功创建的止损单数
+  stopLossFailed        Int      @map("stop_loss_failed") // 失败的止损单数
+  details               Json     // 详细信息（持仓列表、挂单结果等）
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([scanTime])
+  @@index([createdAt])
+  @@map("guard_logs")
+}
+

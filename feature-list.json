@@ -288,7 +288,7 @@
       "description": "数据库存储用户监护配置：开关、止损百分比、扫描频率、适用币种",
       "phase": "智能监护",
       "priority": "P2",
-      "passes": false,
+      "passes": true,
       "verification": "配置可以正确保存和读取"
     },
     {
