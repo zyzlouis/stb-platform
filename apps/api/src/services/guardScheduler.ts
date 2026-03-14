@@ -6,6 +6,7 @@ import { ExchangeName, ExchangeCredentials } from './exchange';
 import { scanPositions, createStopLossForUnprotectedPositions, StopLossResult } from './positionGuard';
 import { getGuardConfig } from './guardConfig';
 import { createGuardLog, createLogFromResults } from './guardLogger';
+import { decrypt } from '../utils/crypto';
 
 const prisma = new PrismaClient();
 
@@ -148,10 +149,10 @@ export async function startAllGuards(): Promise<void> {
         continue;
       }
 
-      // 这里需要解密 API 凭证（实际项目中需要实现解密逻辑）
+      // 解密 API 凭证
       const credentials = {
-        apiKey: apiCred.apiKey, // 实际应该解密
-        secret: apiCred.secretKey, // 实际应该解密
+        apiKey: decrypt(apiCred.apiKey),
+        secret: decrypt(apiCred.secretKey),
       };
 
       startGuardForUser(

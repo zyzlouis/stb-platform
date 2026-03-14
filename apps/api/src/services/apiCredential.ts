@@ -83,6 +83,37 @@ export async function getApiCredential(
 }
 
 /**
+ * 创建或更新 API 凭证（upsert）
+ */
+export async function upsertApiCredential(
+  input: ApiCredentialInput
+): Promise<void> {
+  const encryptedApiKey = encrypt(input.apiKey);
+  const encryptedSecretKey = encrypt(input.secretKey);
+
+  // 先查找是否已存在
+  const existing = await prisma.apiCredential.findFirst({
+    where: { userId: input.userId, exchange: input.exchange },
+  });
+
+  if (existing) {
+    await prisma.apiCredential.update({
+      where: { id: existing.id },
+      data: { apiKey: encryptedApiKey, secretKey: encryptedSecretKey },
+    });
+  } else {
+    await prisma.apiCredential.create({
+      data: {
+        userId: input.userId,
+        exchange: input.exchange,
+        apiKey: encryptedApiKey,
+        secretKey: encryptedSecretKey,
+      },
+    });
+  }
+}
+
+/**
  * 删除 API 凭证
  */
 export async function deleteApiCredential(

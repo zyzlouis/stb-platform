@@ -42,6 +42,9 @@ export async function buildApp() {
   const { strategyRoutes } = await import('./routes/strategy');
   await app.register(strategyRoutes);
 
+  const { credentialsRoutes } = await import('./routes/credentials');
+  await app.register(credentialsRoutes);
+
   // 健康检查
   app.get('/health', async () => {
     return { status: 'ok', timestamp: new Date().toISOString() };

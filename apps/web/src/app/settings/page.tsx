@@ -1,66 +1,125 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 type ExchangeName = 'binance' | 'okx';
 
-interface TestResult {
-  success: boolean;
-  message: string;
-  balance?: Record<string, unknown>;
-}
+const API_BASE = 'http://localhost:4000';
+// 演示用固定 userId，实际项目应从 auth context 获取
+const DEMO_USER_ID = 'demo-user';
 
 export default function SettingsPage() {
   const [exchange, setExchange] = useState<ExchangeName>('binance');
   const [apiKey, setApiKey] = useState('');
   const [secret, setSecret] = useState('');
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [showSecret, setShowSecret] = useState(false);
+
   const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<TestResult | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const [savedExists, setSavedExists] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string; balance?: Record<string, unknown> } | null>(null);
+
+  // 切换交易所时重新加载已保存凭证
+  useEffect(() => {
+    loadSavedCredential();
+    setApiKey('');
+    setSecret('');
+    setTestResult(null);
+    setStatusMsg(null);
+  }, [exchange]);
+
+  const loadSavedCredential = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/credentials/${exchange}?userId=${DEMO_USER_ID}`);
+      const data = await res.json();
+      if (data.exists) {
+        setSavedExists(true);
+        setApiKey(data.apiKey);   // 脱敏值，仅用于展示
+        setSecret(data.secret);
+      } else {
+        setSavedExists(false);
+      }
+    } catch {
+      setSavedExists(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!apiKey || !secret || apiKey.includes('****') || secret.includes('****')) {
+      setStatusMsg({ type: 'error', text: '请输入完整的 API Key 和 Secret（不能是脱敏值）' });
+      return;
+    }
+    setSaving(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/credentials`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: DEMO_USER_ID, exchange, apiKey, secret }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setStatusMsg({ type: 'success', text: '✓ 凭证已加密保存' });
+        await loadSavedCredential();
+      } else {
+        setStatusMsg({ type: 'error', text: data.message || '保存失败' });
+      }
+    } catch (e) {
+      setStatusMsg({ type: 'error', text: e instanceof Error ? e.message : '网络错误' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!confirm('确认删除已保存的 API 凭证？')) return;
+    setDeleting(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/credentials/${exchange}?userId=${DEMO_USER_ID}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setSavedExists(false);
+        setApiKey('');
+        setSecret('');
+        setStatusMsg({ type: 'success', text: '凭证已删除' });
+      } else {
+        setStatusMsg({ type: 'error', text: data.message || '删除失败' });
+      }
+    } catch (e) {
+      setStatusMsg({ type: 'error', text: e instanceof Error ? e.message : '网络错误' });
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const handleTestConnection = async () => {
     if (!apiKey || !secret) {
-      setTestResult({
-        success: false,
-        message: '请输入 API Key 和 Secret',
-      });
+      setTestResult({ success: false, message: '请输入 API Key 和 Secret' });
       return;
     }
-
     setTesting(true);
     setTestResult(null);
-
     try {
-      const response = await fetch('http://localhost:4000/api/exchange/test-connection', {
+      const res = await fetch(`${API_BASE}/api/exchange/test-connection`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          exchange,
-          apiKey,
-          secret,
-        }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ exchange, apiKey, secret }),
       });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setTestResult({
-          success: true,
-          message: data.message || '连接成功',
-          balance: data.balance,
-        });
+      const data = await res.json();
+      if (res.ok) {
+        setTestResult({ success: true, message: data.message || '连接成功', balance: data.balance });
       } else {
-        setTestResult({
-          success: false,
-          message: data.error || '连接失败',
-        });
+        setTestResult({ success: false, message: data.error || '连接失败' });
       }
-    } catch (error) {
-      setTestResult({
-        success: false,
-        message: error instanceof Error ? error.message : '网络错误',
-      });
+    } catch (e) {
+      setTestResult({ success: false, message: e instanceof Error ? e.message : '网络错误' });
     } finally {
       setTesting(false);
     }
@@ -71,7 +130,7 @@ export default function SettingsPage() {
       <div className="max-w-2xl mx-auto">
         <div className="bg-white rounded-lg shadow-lg p-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">API 设置</h1>
-          <p className="text-gray-600 mb-8">配置交易所 API 凭证</p>
+          <p className="text-gray-600 mb-8">配置交易所 API 凭证（加密存储）</p>
 
           <div className="space-y-6">
             {/* 交易所选择 */}
@@ -91,20 +150,45 @@ export default function SettingsPage() {
               </select>
             </div>
 
+            {/* 已保存提示 */}
+            {savedExists && (
+              <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-4 py-2 text-sm text-green-700">
+                <span>✓ 已保存 {exchange.toUpperCase()} 凭证（加密存储）</span>
+                <button
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="text-red-500 hover:text-red-700 text-xs ml-4"
+                  data-testid="delete-credential-button"
+                >
+                  {deleting ? '删除中...' : '删除'}
+                </button>
+              </div>
+            )}
+
             {/* API Key */}
             <div>
               <label htmlFor="apiKey" className="block text-sm font-medium text-gray-700 mb-2">
                 API Key
               </label>
-              <input
-                id="apiKey"
-                type="text"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder="输入 API Key"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                data-testid="api-key-input"
-              />
+              <div className="relative">
+                <input
+                  id="apiKey"
+                  type={showApiKey ? 'text' : 'password'}
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder={savedExists ? '输入新 API Key 以覆盖' : '输入 API Key'}
+                  className="w-full px-4 py-2 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  data-testid="api-key-input"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowApiKey(!showApiKey)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm"
+                  tabIndex={-1}
+                >
+                  {showApiKey ? '隐藏' : '显示'}
+                </button>
+              </div>
             </div>
 
             {/* Secret */}
@@ -112,26 +196,60 @@ export default function SettingsPage() {
               <label htmlFor="secret" className="block text-sm font-medium text-gray-700 mb-2">
                 Secret
               </label>
-              <input
-                id="secret"
-                type="password"
-                value={secret}
-                onChange={(e) => setSecret(e.target.value)}
-                placeholder="输入 Secret"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                data-testid="secret-input"
-              />
+              <div className="relative">
+                <input
+                  id="secret"
+                  type={showSecret ? 'text' : 'password'}
+                  value={secret}
+                  onChange={(e) => setSecret(e.target.value)}
+                  placeholder={savedExists ? '输入新 Secret 以覆盖' : '输入 Secret'}
+                  className="w-full px-4 py-2 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  data-testid="secret-input"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowSecret(!showSecret)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm"
+                  tabIndex={-1}
+                >
+                  {showSecret ? '隐藏' : '显示'}
+                </button>
+              </div>
             </div>
 
-            {/* 测试按钮 */}
-            <button
-              onClick={handleTestConnection}
-              disabled={testing}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
-              data-testid="test-connection-button"
-            >
-              {testing ? '测试中...' : '测试连接'}
-            </button>
+            {/* 操作按钮 */}
+            <div className="flex gap-3">
+              <button
+                onClick={handleSave}
+                disabled={saving}
+                className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-400 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
+                data-testid="save-credential-button"
+              >
+                {saving ? '保存中...' : '💾 保存凭证'}
+              </button>
+              <button
+                onClick={handleTestConnection}
+                disabled={testing}
+                className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
+                data-testid="test-connection-button"
+              >
+                {testing ? '测试中...' : '🔌 测试连接'}
+              </button>
+            </div>
+
+            {/* 状态消息 */}
+            {statusMsg && (
+              <div
+                className={`p-3 rounded-lg text-sm ${
+                  statusMsg.type === 'success'
+                    ? 'bg-green-50 border border-green-200 text-green-800'
+                    : 'bg-red-50 border border-red-200 text-red-800'
+                }`}
+                data-testid="status-message"
+              >
+                {statusMsg.text}
+              </div>
+            )}
 
             {/* 测试结果 */}
             {testResult && (
@@ -143,11 +261,7 @@ export default function SettingsPage() {
                 }`}
                 data-testid="test-result"
               >
-                <p
-                  className={`font-medium ${
-                    testResult.success ? 'text-green-800' : 'text-red-800'
-                  }`}
-                >
+                <p className={`font-medium ${testResult.success ? 'text-green-800' : 'text-red-800'}`}>
                   {testResult.success ? '✓ ' : '✗ '}
                   {testResult.message}
                 </p>
@@ -161,6 +275,13 @@ export default function SettingsPage() {
                 )}
               </div>
             )}
+
+            {/* 安全说明 */}
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-xs text-gray-500 space-y-1">
+              <p>🔒 凭证使用 AES-256-GCM 加密后存储，服务器不保存明文</p>
+              <p>⚠️ 建议在交易所只开启「交易」权限，禁用「提现」权限</p>
+              <p>⚠️ 建议在交易所设置 IP 白名单，限制 API 使用范围</p>
+            </div>
           </div>
         </div>
       </div>
