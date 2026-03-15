@@ -3,7 +3,7 @@
  * 提供凭证的保存、读取、删除接口
  * 需要 JWT 认证
  */
-import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { FastifyInstance } from 'fastify';
 import {
   getApiCredential,
   deleteApiCredential,
@@ -11,41 +11,18 @@ import {
 } from '../services/apiCredential';
 import type { ExchangeName } from '../services/exchange';
 
-// 用户信息类型
-interface UserPayload {
-  userId: string;
-  email: string;
-}
-
-// 装饰 request 添加 user 属性
-declare module 'fastify' {
-  interface FastifyRequest {
-    user?: UserPayload;
-  }
-}
-
-// 认证中间件
-async function authenticate(request: FastifyRequest, reply: FastifyReply) {
-  try {
-    const decoded = await request.jwtVerify<UserPayload>();
-    request.user = decoded;
-  } catch (err) {
-    return reply.status(401).send({
-      success: false,
-      message: '未授权，请先登录',
-    });
-  }
-}
-
 export async function credentialsRoutes(app: FastifyInstance) {
-  // 注册 JWT 插件（如果尚未注册）
-  try {
-    await app.register(import('@fastify/jwt'), {
-      secret: process.env.JWT_SECRET || 'your-secret-key-change-in-production',
-    });
-  } catch {
-    // 已注册，忽略
-  }
+  // 认证中间件
+  const authenticate = async (request: any, reply: any) => {
+    try {
+      await request.jwtVerify();
+    } catch (err) {
+      return reply.status(401).send({
+        success: false,
+        message: '未授权，请先登录',
+      });
+    }
+  };
 
   /**
    * POST /api/credentials
@@ -61,7 +38,8 @@ export async function credentialsRoutes(app: FastifyInstance) {
     preHandler: authenticate,
   }, async (request, reply) => {
     const { exchange, apiKey, secret } = request.body;
-    const userId = request.user!.userId;
+    const user = request.user as { userId: string; email: string };
+    const userId = user.userId;
 
     if (!exchange || !apiKey || !secret) {
       return reply.status(400).send({
@@ -98,7 +76,8 @@ export async function credentialsRoutes(app: FastifyInstance) {
     preHandler: authenticate,
   }, async (request, reply) => {
     const { exchange } = request.params;
-    const userId = request.user!.userId;
+    const user = request.user as { userId: string; email: string };
+    const userId = user.userId;
 
     try {
       const credential = await getApiCredential(userId, exchange);
@@ -134,7 +113,8 @@ export async function credentialsRoutes(app: FastifyInstance) {
     preHandler: authenticate,
   }, async (request, reply) => {
     const { exchange } = request.params;
-    const userId = request.user!.userId;
+    const user = request.user as { userId: string; email: string };
+    const userId = user.userId;
 
     try {
       const deleted = await deleteApiCredential(userId, exchange);

@@ -2,10 +2,9 @@
  * 认证路由
  * 注册、登录、登出
  */
-import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { FastifyInstance } from 'fastify';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../utils/prisma';
-import type { FastifyJWT } from '@fastify/jwt';
 
 // 注册请求体
 interface RegisterBody {
@@ -19,65 +18,13 @@ interface LoginBody {
   password: string;
 }
 
-// 用户信息（不包含密码）
-interface UserInfo {
-  id: string;
-  email: string;
-  createdAt: Date;
-}
-
-// 扩展 FastifyRequest 类型
-declare module 'fastify' {
-  interface FastifyRequest {
-    user?: UserInfo;
-  }
-}
-
 export async function authRoutes(app: FastifyInstance) {
-  // 注册 JWT 插件
-  await app.register(import('@fastify/jwt'), {
-    secret: process.env.JWT_SECRET || 'your-secret-key-change-in-production',
-  });
-
-  // 装饰 request 添加 user 属性
-  app.decorateRequest('user', null);
-
-  // 认证中间件
-  const authenticate = async (request: FastifyRequest, _reply: FastifyReply) => {
-    try {
-      const decoded = request.jwtVerify<{ userId: string; email: string }>();
-      if (decoded) {
-        const user = await prisma.user.findUnique({
-          where: { id: decoded.userId },
-          select: { id: true, email: true, createdAt: true },
-        });
-        if (user) {
-          request.user = user as UserInfo;
-        }
-      }
-    } catch (err) {
-      // token 无效或过期，继续但不设置用户
-    }
-  };
-
   /**
    * POST /api/auth/register
    * 邮箱注册
    */
   app.post<{ Body: RegisterBody }>(
     '/api/auth/register',
-    {
-      schema: {
-        body: {
-          type: 'object',
-          required: ['email', 'password'],
-          properties: {
-            email: { type: 'string', format: 'email' },
-            password: { type: 'string', minLength: 6 },
-          },
-        },
-      },
-    },
     async (request, reply) => {
       const { email, password } = request.body;
 
@@ -126,18 +73,6 @@ export async function authRoutes(app: FastifyInstance) {
    */
   app.post<{ Body: LoginBody }>(
     '/api/auth/login',
-    {
-      schema: {
-        body: {
-          type: 'object',
-          required: ['email', 'password'],
-          properties: {
-            email: { type: 'string', format: 'email' },
-            password: { type: 'string' },
-          },
-        },
-      },
-    },
     async (request, reply) => {
       const { email, password } = request.body;
 
@@ -185,7 +120,7 @@ export async function authRoutes(app: FastifyInstance) {
    * POST /api/auth/logout
    * 登出（客户端清除 token 即可）
    */
-  app.post('/api/auth/logout', async (_request, reply) => {
+  app.post('/api/auth/logout', async (_request, _reply) => {
     return {
       success: true,
       message: '已退出登录',
@@ -196,21 +131,41 @@ export async function authRoutes(app: FastifyInstance) {
    * GET /api/auth/me
    * 获取当前用户信息
    */
-  app.get(
-    '/api/auth/me',
-    { preHandler: authenticate },
-    async (request, reply) => {
-      if (!request.user) {
+  app.get('/api/auth/me', async (request, reply) => {
+    try {
+      const user = request.user as { userId: string; email: string } | undefined;
+      if (!user?.userId) {
         return reply.status(401).send({
           success: false,
           message: '未登录',
         });
       }
 
+      const userData = await prisma.user.findUnique({
+        where: { id: user.userId },
+        select: { id: true, email: true, createdAt: true },
+      });
+
+      if (!userData) {
+        return reply.status(404).send({
+          success: false,
+          message: '用户不存在',
+        });
+      }
+
       return {
         success: true,
-        user: request.user,
+        user: {
+          id: userData.id,
+          email: userData.email,
+          createdAt: userData.createdAt,
+        },
       };
+    } catch (err) {
+      return reply.status(401).send({
+        success: false,
+        message: '未登录',
+      });
     }
-  );
+  });
 }

@@ -3,45 +3,22 @@
  * 一键启动/停止网格交易
  * 需要 JWT 认证
  */
-import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import { FastifyInstance } from 'fastify';
 import { startGrid, stopGrid, getGridStatus } from '../services/grid';
 import type { ExchangeName } from '../services/exchange';
 
-// 用户信息类型
-interface UserPayload {
-  userId: string;
-  email: string;
-}
-
-// 装饰 request 添加 user 属性
-declare module 'fastify' {
-  interface FastifyRequest {
-    user?: UserPayload;
-  }
-}
-
-// 认证中间件
-async function authenticate(request: FastifyRequest, reply: FastifyReply) {
-  try {
-    const decoded = await request.jwtVerify<UserPayload>();
-    request.user = decoded;
-  } catch (err) {
-    return reply.status(401).send({
-      success: false,
-      message: '未授权，请先登录',
-    });
-  }
-}
-
 export async function gridRoutes(app: FastifyInstance) {
-  // 注册 JWT 插件（如果尚未注册）
-  try {
-    await app.register(import('@fastify/jwt'), {
-      secret: process.env.JWT_SECRET || 'your-secret-key-change-in-production',
-    });
-  } catch {
-    // 已注册，忽略
-  }
+  // 认证中间件
+  const authenticate = async (request: any, reply: any) => {
+    try {
+      await request.jwtVerify();
+    } catch (err) {
+      return reply.status(401).send({
+        success: false,
+        message: '未授权，请先登录',
+      });
+    }
+  };
 
   /**
    * POST /api/grid/start
@@ -57,7 +34,8 @@ export async function gridRoutes(app: FastifyInstance) {
     preHandler: authenticate,
   }, async (request, reply) => {
     const { exchange, symbol, investment } = request.body;
-    const userId = request.user!.userId;
+    const user = request.user as { userId: string; email: string };
+    const userId = user.userId;
 
     if (!exchange || !symbol || !investment) {
       return reply.status(400).send({
@@ -101,7 +79,8 @@ export async function gridRoutes(app: FastifyInstance) {
   app.post('/api/grid/stop', {
     preHandler: authenticate,
   }, async (request, reply) => {
-    const userId = request.user!.userId;
+    const user = request.user as { userId: string; email: string };
+    const userId = user.userId;
 
     try {
       const result = await stopGrid(userId);
@@ -126,7 +105,8 @@ export async function gridRoutes(app: FastifyInstance) {
   app.get('/api/grid/status', {
     preHandler: authenticate,
   }, async (request, reply) => {
-    const userId = request.user!.userId;
+    const user = request.user as { userId: string; email: string };
+    const userId = user.userId;
 
     try {
       const status = await getGridStatus(userId);

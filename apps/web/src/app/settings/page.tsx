@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { authFetch, getUser, isAuthenticated } from '@/lib/auth';
+import { authFetch, isAuthenticated } from '@/lib/auth';
 
 type ExchangeName = 'binance' | 'okx';
 

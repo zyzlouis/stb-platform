@@ -5,7 +5,17 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import fastifyJwt from '@fastify/jwt';
 import * as Sentry from '@sentry/node';
+
+// JWT secret
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+
+// 用户信息类型
+export interface UserPayload {
+  userId: string;
+  email: string;
+}
 
 export async function buildApp() {
   const app = Fastify({
@@ -19,6 +29,11 @@ export async function buildApp() {
         },
       },
     },
+  });
+
+  // 注册 JWT 插件（@fastify/jwt 会自动添加 request.user）
+  await app.register(fastifyJwt, {
+    secret: JWT_SECRET,
   });
 
   // 安全插件
