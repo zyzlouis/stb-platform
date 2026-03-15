@@ -1,14 +1,13 @@
 /**
  * 监护定时扫描服务
  */
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { ExchangeName, ExchangeCredentials } from './exchange';
 import { scanPositions, createStopLossForUnprotectedPositions, StopLossResult } from './positionGuard';
 import { getGuardConfig } from './guardConfig';
 import { createGuardLog, createLogFromResults } from './guardLogger';
 import { decrypt } from '../utils/crypto';
 
-const prisma = new PrismaClient();
 
 // 存储每个用户的定时器
 const userTimers = new Map<string, NodeJS.Timeout>();

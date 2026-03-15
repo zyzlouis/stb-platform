@@ -2,10 +2,9 @@
  * API 凭证服务
  * 管理交易所 API 凭证的加密存储
  */
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { encrypt, decrypt } from '../utils/crypto';
 
-const prisma = new PrismaClient();
 
 export interface ApiCredentialInput {
   userId: string;

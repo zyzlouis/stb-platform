@@ -1,11 +1,10 @@
 /**
  * 监护日志服务
  */
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { ScanResult } from './positionGuard';
 import { StopLossResult } from './positionGuard';
 
-const prisma = new PrismaClient();
 
 export interface GuardLogData {
   userId: string;

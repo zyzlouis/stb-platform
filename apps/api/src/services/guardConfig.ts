@@ -1,9 +1,8 @@
 /**
  * 监护配置管理服务
  */
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 
-const prisma = new PrismaClient();
 
 export interface GuardConfigData {
   enabled: boolean;
