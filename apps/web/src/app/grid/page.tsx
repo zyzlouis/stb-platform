@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { authFetch, isAuthenticated } from '@/lib/auth';
 
 type ExchangeName = 'binance' | 'okx';
 
 const API_BASE = 'http://localhost:4000';
-const DEMO_USER_ID = 'demo-user';
 
 interface GridStatus {
   id: string;
@@ -19,6 +20,7 @@ interface GridStatus {
 }
 
 export default function GridPage() {
+  const router = useRouter();
   const [exchange, setExchange] = useState<ExchangeName>('binance');
   const [symbol, setSymbol] = useState('BTC/USDT');
   const [investment, setInvestment] = useState('5000');
@@ -29,6 +31,10 @@ export default function GridPage() {
 
   // 轮询获取状态
   useEffect(() => {
+    if (!isAuthenticated()) {
+      router.push('/login');
+      return;
+    }
     fetchStatus();
     const interval = setInterval(fetchStatus, 5000);
     return () => clearInterval(interval);
@@ -36,7 +42,7 @@ export default function GridPage() {
 
   const fetchStatus = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/grid/status`);
+      const res = await authFetch(`${API_BASE}/api/grid/status`);
       const data = await res.json();
       if (data.exists) {
         setGridStatus(data.data);
@@ -54,9 +60,8 @@ export default function GridPage() {
     setSuccess(null);
 
     try {
-      const res = await fetch(`${API_BASE}/api/grid/start`, {
+      const res = await authFetch(`${API_BASE}/api/grid/start`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           exchange,
           symbol,
@@ -85,7 +90,7 @@ export default function GridPage() {
     setSuccess(null);
 
     try {
-      const res = await fetch(`${API_BASE}/api/grid/stop`, {
+      const res = await authFetch(`${API_BASE}/api/grid/stop`, {
         method: 'POST',
       });
       const data = await res.json();

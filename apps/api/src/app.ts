@@ -36,6 +36,9 @@ export async function buildApp() {
   });
 
   // 注册路由
+  const { authRoutes } = await import('./routes/auth');
+  await app.register(authRoutes);
+
   const { exchangeRoutes } = await import('./routes/exchange');
   await app.register(exchangeRoutes);
 

@@ -2,10 +2,25 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { getUser, removeToken, isAuthenticated } from '@/lib/auth';
 
 export default function Home() {
   const [savedCapital, setSavedCapital] = useState(0);
   const [isVisible, setIsVisible] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [user, setUser] = useState<{ id: string; email: string } | null>(null);
+
+  useEffect(() => {
+    setIsLoggedIn(isAuthenticated());
+    setUser(getUser());
+  }, []);
+
+  const handleLogout = () => {
+    removeToken();
+    setIsLoggedIn(false);
+    setUser(null);
+    window.location.href = '/login';
+  };
 
   useEffect(() => {
     // 模拟累计挽回本金数据（实际应该从后端 API 获取）
@@ -112,13 +127,35 @@ export default function Home() {
             网格交易
           </Link>
         </div>
-        <div className="mt-4">
-          <Link
-            href="/admin"
-            className="inline-block text-gray-600 hover:text-gray-800 text-sm font-medium"
-          >
-            管理后台 →
-          </Link>
+        <div className="mt-4 flex justify-center items-center gap-4">
+          {isLoggedIn ? (
+            <>
+              <span className="text-sm text-gray-600">
+                欢迎, <span className="font-medium text-gray-900">{user?.email}</span>
+              </span>
+              <button
+                onClick={handleLogout}
+                className="text-gray-600 hover:text-gray-800 text-sm font-medium"
+              >
+                退出登录
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="text-gray-600 hover:text-gray-800 text-sm font-medium"
+              >
+                登录
+              </Link>
+              <Link
+                href="/register"
+                className="text-blue-600 hover:text-blue-700 text-sm font-medium"
+              >
+                注册
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </main>

@@ -13,6 +13,7 @@
     "lint": "eslint src --ext .ts"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^3.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^25.3.5",
     "jest": "^30.2.0",
@@ -25,11 +26,13 @@
   "dependencies": {
     "@fastify/cors": "^11.2.0",
     "@fastify/helmet": "^13.0.2",
+    "@fastify/jwt": "^10.0.0",
     "@fastify/rate-limit": "^10.3.0",
     "@prisma/adapter-pg": "^7.5.0",
     "@prisma/client": "^7.4.2",
     "@sentry/node": "^10.42.0",
     "@sentry/profiling-node": "^10.42.0",
+    "bcryptjs": "^3.0.3",
     "ccxt": "^4.5.42",
     "fastify": "^5.8.1",
     "pg": "^8.20.0"

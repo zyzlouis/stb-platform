@@ -1,14 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { authFetch, getUser, isAuthenticated } from '@/lib/auth';
 
 type ExchangeName = 'binance' | 'okx';
 
 const API_BASE = 'http://localhost:4000';
-// 演示用固定 userId，实际项目应从 auth context 获取
-const DEMO_USER_ID = 'demo-user';
 
 export default function SettingsPage() {
+  const router = useRouter();
   const [exchange, setExchange] = useState<ExchangeName>('binance');
   const [apiKey, setApiKey] = useState('');
   const [secret, setSecret] = useState('');
@@ -23,8 +24,18 @@ export default function SettingsPage() {
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string; balance?: Record<string, unknown> } | null>(null);
 
+  // 检查登录状态
+  useEffect(() => {
+    if (!isAuthenticated()) {
+      router.push('/login');
+      return;
+    }
+    loadSavedCredential();
+  }, []);
+
   // 切换交易所时重新加载已保存凭证
   useEffect(() => {
+    if (!isAuthenticated()) return;
     loadSavedCredential();
     setApiKey('');
     setSecret('');
@@ -34,7 +45,7 @@ export default function SettingsPage() {
 
   const loadSavedCredential = async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/credentials/${exchange}?userId=${DEMO_USER_ID}`);
+      const res = await authFetch(`${API_BASE}/api/credentials/${exchange}`);
       const data = await res.json();
       if (data.exists) {
         setSavedExists(true);
@@ -56,10 +67,9 @@ export default function SettingsPage() {
     setSaving(true);
     setStatusMsg(null);
     try {
-      const res = await fetch(`${API_BASE}/api/credentials`, {
+      const res = await authFetch(`${API_BASE}/api/credentials`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: DEMO_USER_ID, exchange, apiKey, secret }),
+        body: JSON.stringify({ exchange, apiKey, secret }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -80,7 +90,7 @@ export default function SettingsPage() {
     setDeleting(true);
     setStatusMsg(null);
     try {
-      const res = await fetch(`${API_BASE}/api/credentials/${exchange}?userId=${DEMO_USER_ID}`, {
+      const res = await authFetch(`${API_BASE}/api/credentials/${exchange}`, {
         method: 'DELETE',
       });
       const data = await res.json();

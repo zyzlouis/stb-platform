@@ -1,8 +1,9 @@
 /**
  * API 凭证路由
  * 提供凭证的保存、读取、删除接口
+ * 需要 JWT 认证
  */
-import { FastifyInstance } from 'fastify';
+import { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {
   getApiCredential,
   deleteApiCredential,
@@ -10,25 +11,62 @@ import {
 } from '../services/apiCredential';
 import type { ExchangeName } from '../services/exchange';
 
+// 用户信息类型
+interface UserPayload {
+  userId: string;
+  email: string;
+}
+
+// 装饰 request 添加 user 属性
+declare module 'fastify' {
+  interface FastifyRequest {
+    user?: UserPayload;
+  }
+}
+
+// 认证中间件
+async function authenticate(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    const decoded = await request.jwtVerify<UserPayload>();
+    request.user = decoded;
+  } catch (err) {
+    return reply.status(401).send({
+      success: false,
+      message: '未授权，请先登录',
+    });
+  }
+}
+
 export async function credentialsRoutes(app: FastifyInstance) {
+  // 注册 JWT 插件（如果尚未注册）
+  try {
+    await app.register(import('@fastify/jwt'), {
+      secret: process.env.JWT_SECRET || 'your-secret-key-change-in-production',
+    });
+  } catch {
+    // 已注册，忽略
+  }
+
   /**
    * POST /api/credentials
    * 保存（新增或更新）API 凭证，加密存储
    */
   app.post<{
     Body: {
-      userId: string;
       exchange: ExchangeName;
       apiKey: string;
       secret: string;
     };
-  }>('/api/credentials', async (request, reply) => {
-    const { userId, exchange, apiKey, secret } = request.body;
+  }>('/api/credentials', {
+    preHandler: authenticate,
+  }, async (request, reply) => {
+    const { exchange, apiKey, secret } = request.body;
+    const userId = request.user!.userId;
 
-    if (!userId || !exchange || !apiKey || !secret) {
+    if (!exchange || !apiKey || !secret) {
       return reply.status(400).send({
         success: false,
-        message: '缺少必要参数：userId, exchange, apiKey, secret',
+        message: '缺少必要参数：exchange, apiKey, secret',
       });
     }
 
@@ -56,14 +94,11 @@ export async function credentialsRoutes(app: FastifyInstance) {
    */
   app.get<{
     Params: { exchange: ExchangeName };
-    Querystring: { userId: string };
-  }>('/api/credentials/:exchange', async (request, reply) => {
+  }>('/api/credentials/:exchange', {
+    preHandler: authenticate,
+  }, async (request, reply) => {
     const { exchange } = request.params;
-    const { userId } = request.query;
-
-    if (!userId) {
-      return reply.status(400).send({ success: false, message: '缺少 userId' });
-    }
+    const userId = request.user!.userId;
 
     try {
       const credential = await getApiCredential(userId, exchange);
@@ -95,14 +130,11 @@ export async function credentialsRoutes(app: FastifyInstance) {
    */
   app.delete<{
     Params: { exchange: ExchangeName };
-    Querystring: { userId: string };
-  }>('/api/credentials/:exchange', async (request, reply) => {
+  }>('/api/credentials/:exchange', {
+    preHandler: authenticate,
+  }, async (request, reply) => {
     const { exchange } = request.params;
-    const { userId } = request.query;
-
-    if (!userId) {
-      return reply.status(400).send({ success: false, message: '缺少 userId' });
-    }
+    const userId = request.user!.userId;
 
     try {
       const deleted = await deleteApiCredential(userId, exchange);
