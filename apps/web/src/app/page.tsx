@@ -105,6 +105,12 @@ export default function Home() {
           >
             智能监护
           </Link>
+          <Link
+            href="/grid"
+            className="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors"
+          >
+            网格交易
+          </Link>
         </div>
         <div className="mt-4">
           <Link

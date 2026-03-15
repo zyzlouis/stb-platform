@@ -20,6 +20,7 @@ model User {
   actionLogs     UserActionLog[]
   guardConfig    GuardConfig?
   guardLogs      GuardLog[]
+  gridInstances  GridInstance[]
 
   @@map("users")
 }
@@ -133,5 +134,48 @@ model GuardLog {
   @@index([scanTime])
   @@index([createdAt])
   @@map("guard_logs")
+}
+
+// 网格策略实例表
+model GridInstance {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  exchange      String   // 'binance' | 'okx'
+  symbol        String   // 'BTC/USDT'
+  investment    Decimal  @map("investment") @db.Decimal(18, 2) // 投入金额
+  gridCount     Int      @default(10) @map("grid_count") // 网格数量
+  gridProfit    Decimal  @default(0.02) @map("grid_profit") @db.Decimal(5, 4) // 每格利润比例
+  status        String   @default("stopped") // 'running' | 'stopped'
+  totalProfit   Decimal  @default(0) @map("total_profit") @db.Decimal(18, 2) // 总收益
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gridOrders GridOrder[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("grid_instances")
+}
+
+// 网格订单表
+model GridOrder {
+  id         String    @id @default(uuid())
+  instanceId String    @map("instance_id")
+  side       String    // 'buy' | 'sell'
+  price      Decimal   @db.Decimal(18, 8)
+  amount     Decimal   @db.Decimal(18, 8)
+  status     String    @default("pending") // 'pending' | 'filled' | 'cancelled'
+  gridPrice  Decimal   @map("grid_price") @db.Decimal(18, 8) // 网格价格（止盈价）
+  profit     Decimal?  @db.Decimal(18, 2) // 成交后收益
+  filledAt   DateTime? @map("filled_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  instance GridInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@index([instanceId])
+  @@index([status])
+  @@map("grid_orders")
 }
 
