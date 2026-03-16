@@ -3,12 +3,16 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { authFetch, isAuthenticated } from '@/lib/auth';
+import { useAuth } from '@/lib/useAuth';
 
 type ExchangeName = 'binance' | 'okx';
 
 const API_BASE = 'http://localhost:4000';
 
 export default function SettingsPage() {
+  // 登录检查
+  useAuth();
+
   const router = useRouter();
   const [exchange, setExchange] = useState<ExchangeName>('binance');
   const [apiKey, setApiKey] = useState('');

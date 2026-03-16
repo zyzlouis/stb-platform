@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/lib/useAuth';
 
 interface GuardConfig {
   enabled: boolean;
@@ -18,6 +19,9 @@ const AVAILABLE_SYMBOLS = [
 ];
 
 export default function GuardPage() {
+  // 登录检查
+  useAuth();
+
   const [config, setConfig] = useState<GuardConfig>({
     enabled: false,
     stopLossPercentage: 2,

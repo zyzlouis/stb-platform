@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { authFetch, isAuthenticated } from '@/lib/auth';
+import { useAuth } from '@/lib/useAuth';
 
 type ExchangeName = 'binance' | 'okx';
 
@@ -20,6 +21,9 @@ interface GridStatus {
 }
 
 export default function GridPage() {
+  // 登录检查
+  useAuth();
+
   const router = useRouter();
   const [exchange, setExchange] = useState<ExchangeName>('binance');
   const [symbol, setSymbol] = useState('BTC/USDT');

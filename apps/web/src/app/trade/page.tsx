@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/lib/useAuth';
 
 type ExchangeName = 'binance' | 'okx';
 type TradingSymbol = 'BTC/USDT' | 'ETH/USDT';
@@ -29,6 +30,9 @@ interface TradeResult {
 }
 
 export default function TradePage() {
+  // 登录检查
+  useAuth();
+
   const [exchange, setExchange] = useState<ExchangeName>('binance');
   const [symbol, setSymbol] = useState<TradingSymbol>('BTC/USDT');
   const [amount, setAmount] = useState('');

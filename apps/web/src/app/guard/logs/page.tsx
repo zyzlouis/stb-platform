@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/lib/useAuth';
 
 interface GuardLog {
   id: string;
@@ -54,6 +55,9 @@ const mockLogs: GuardLog[] = [
 ];
 
 export default function GuardLogsPage() {
+  // 登录检查
+  useAuth();
+
   const [logs] = useState<GuardLog[]>(mockLogs);
 
   return (

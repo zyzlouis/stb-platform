@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { useAuth } from '@/lib/useAuth';
 
 interface DailyGMVData {
   date: string;
@@ -19,6 +20,9 @@ interface MetricsSummary {
 }
 
 export default function AdminPage() {
+  // 登录检查
+  useAuth();
+
   const [gmvData, setGmvData] = useState<DailyGMVData[]>([]);
   const [metrics, setMetrics] = useState<MetricsSummary | null>(null);
   const [loading, setLoading] = useState(true);

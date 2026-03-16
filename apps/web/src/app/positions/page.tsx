@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useAuth } from '@/lib/useAuth';
 
 interface Position {
   id: string;
@@ -28,6 +29,9 @@ interface ClosePositionResult {
 }
 
 export default function PositionsPage() {
+  // 登录检查
+  useAuth();
+
   const [positions, setPositions] = useState<Position[]>([]);
   const [loading, _setLoading] = useState(false);
   const [error, _setError] = useState<string | null>(null);
