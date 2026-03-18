@@ -6,6 +6,23 @@ import { FastifyInstance } from 'fastify';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../utils/prisma';
 
+/**
+ * 验证密码强度
+ * 要求：至少8位，包含数字和字母
+ */
+function validatePasswordStrength(password: string): { valid: boolean; message: string } {
+  if (password.length < 8) {
+    return { valid: false, message: '密码至少需要 8 位' };
+  }
+  if (!/\d/.test(password)) {
+    return { valid: false, message: '密码必须包含数字' };
+  }
+  if (!/[a-zA-Z]/.test(password)) {
+    return { valid: false, message: '密码必须包含字母' };
+  }
+  return { valid: true, message: '' };
+}
+
 // 注册请求体
 interface RegisterBody {
   email: string;
@@ -27,6 +44,15 @@ export async function authRoutes(app: FastifyInstance) {
     '/api/auth/register',
     async (request, reply) => {
       const { email, password } = request.body;
+
+      // 验证密码强度
+      const passwordValidation = validatePasswordStrength(password);
+      if (!passwordValidation.valid) {
+        return reply.status(400).send({
+          success: false,
+          message: passwordValidation.message,
+        });
+      }
 
       // 检查邮箱是否已存在
       const existingUser = await prisma.user.findUnique({

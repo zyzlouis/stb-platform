@@ -29,12 +29,13 @@ model User {
 
 // 交易所 API 凭证（加密存储）
 model ApiCredential {
-  id        String   @id @default(uuid())
-  userId    String   @map("user_id")
-  exchange  String   // 'binance' | 'okx'
-  apiKey    String   @map("api_key") // 加密存储
-  secretKey String   @map("secret_key") // 加密存储
-  createdAt DateTime @default(now()) @map("created_at")
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  exchange   String   // 'binance' | 'okx'
+  apiKey     String   @map("api_key") // 加密存储
+  secretKey  String   @map("secret_key") // 加密存储
+  passphrase String?  @map("passphrase") // OKX 需要，币安不需要（加密存储）
+  createdAt  DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

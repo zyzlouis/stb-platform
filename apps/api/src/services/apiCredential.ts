@@ -11,6 +11,7 @@ export interface ApiCredentialInput {
   exchange: string;
   apiKey: string;
   secretKey: string;
+  passphrase?: string;
 }
 
 export interface ApiCredentialOutput {
@@ -19,6 +20,7 @@ export interface ApiCredentialOutput {
   exchange: string;
   apiKey: string;
   secretKey: string;
+  passphrase?: string;
   createdAt: Date;
 }
 
@@ -31,6 +33,7 @@ export async function createApiCredential(
   // 加密敏感信息
   const encryptedApiKey = encrypt(input.apiKey);
   const encryptedSecretKey = encrypt(input.secretKey);
+  const encryptedPassphrase = input.passphrase ? encrypt(input.passphrase) : null;
 
   const credential = await prisma.apiCredential.create({
     data: {
@@ -38,6 +41,7 @@ export async function createApiCredential(
       exchange: input.exchange,
       apiKey: encryptedApiKey,
       secretKey: encryptedSecretKey,
+      passphrase: encryptedPassphrase,
     },
   });
 
@@ -48,6 +52,7 @@ export async function createApiCredential(
     exchange: credential.exchange,
     apiKey: decrypt(credential.apiKey),
     secretKey: decrypt(credential.secretKey),
+    passphrase: credential.passphrase ? decrypt(credential.passphrase) : undefined,
     createdAt: credential.createdAt,
   };
 }
@@ -77,6 +82,7 @@ export async function getApiCredential(
     exchange: credential.exchange,
     apiKey: decrypt(credential.apiKey),
     secretKey: decrypt(credential.secretKey),
+    passphrase: credential.passphrase ? decrypt(credential.passphrase) : undefined,
     createdAt: credential.createdAt,
   };
 }
@@ -89,6 +95,7 @@ export async function upsertApiCredential(
 ): Promise<void> {
   const encryptedApiKey = encrypt(input.apiKey);
   const encryptedSecretKey = encrypt(input.secretKey);
+  const encryptedPassphrase = input.passphrase ? encrypt(input.passphrase) : undefined;
 
   // 先查找是否已存在
   const existing = await prisma.apiCredential.findFirst({
@@ -98,7 +105,11 @@ export async function upsertApiCredential(
   if (existing) {
     await prisma.apiCredential.update({
       where: { id: existing.id },
-      data: { apiKey: encryptedApiKey, secretKey: encryptedSecretKey },
+      data: {
+        apiKey: encryptedApiKey,
+        secretKey: encryptedSecretKey,
+        passphrase: encryptedPassphrase,
+      },
     });
   } else {
     await prisma.apiCredential.create({
@@ -107,6 +118,7 @@ export async function upsertApiCredential(
         exchange: input.exchange,
         apiKey: encryptedApiKey,
         secretKey: encryptedSecretKey,
+        passphrase: encryptedPassphrase,
       },
     });
   }

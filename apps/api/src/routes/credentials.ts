@@ -33,11 +33,12 @@ export async function credentialsRoutes(app: FastifyInstance) {
       exchange: ExchangeName;
       apiKey: string;
       secret: string;
+      passphrase?: string;
     };
   }>('/api/credentials', {
     preHandler: authenticate,
   }, async (request, reply) => {
-    const { exchange, apiKey, secret } = request.body;
+    const { exchange, apiKey, secret, passphrase } = request.body;
     const user = request.user as { userId: string; email: string };
     const userId = user.userId;
 
@@ -55,8 +56,16 @@ export async function credentialsRoutes(app: FastifyInstance) {
       });
     }
 
+    // OKX 必须提供 passphrase
+    if (exchange === 'okx' && !passphrase) {
+      return reply.status(400).send({
+        success: false,
+        message: 'OKX 需要提供 Passphrase',
+      });
+    }
+
     try {
-      await upsertApiCredential({ userId, exchange, apiKey, secretKey: secret });
+      await upsertApiCredential({ userId, exchange, apiKey, secretKey: secret, passphrase });
       return { success: true, message: '凭证已加密保存' };
     } catch (error) {
       return reply.status(500).send({

@@ -9,6 +9,7 @@ export type ExchangeName = 'binance' | 'okx';
 export interface ExchangeCredentials {
   apiKey: string;
   secret: string;
+  passphrase?: string;
 }
 
 export interface Balance {
@@ -68,11 +69,28 @@ export function createExchange(
     throw new Error(`Unsupported exchange: ${exchangeName}`);
   }
 
-  return new ExchangeClass({
+  // 确保代理环境变量被 Node.js 使用
+  const httpProxy = process.env.HTTP_PROXY || process.env.http_proxy;
+  const httpsProxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+  if (httpProxy || httpsProxy) {
+    process.env.HTTP_PROXY = httpProxy || '';
+    process.env.HTTPS_PROXY = httpsProxy || httpProxy || '';
+    console.log('[Exchange] Proxy configured:', { HTTP_PROXY: process.env.HTTP_PROXY, HTTPS_PROXY: process.env.HTTPS_PROXY });
+  }
+
+  const options: Record<string, unknown> = {
     apiKey: credentials.apiKey,
     secret: credentials.secret,
     enableRateLimit: true,
-  });
+    timeout: 30000,
+  };
+
+  // OKX 需要 passphrase
+  if (exchangeName === 'okx' && credentials.passphrase) {
+    options.password = credentials.passphrase;
+  }
+
+  return new ExchangeClass(options);
 }
 
 /**

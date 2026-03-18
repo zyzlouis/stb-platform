@@ -17,8 +17,10 @@ export default function SettingsPage() {
   const [exchange, setExchange] = useState<ExchangeName>('binance');
   const [apiKey, setApiKey] = useState('');
   const [secret, setSecret] = useState('');
+  const [passphrase, setPassphrase] = useState('');
   const [showApiKey, setShowApiKey] = useState(false);
   const [showSecret, setShowSecret] = useState(false);
+  const [showPassphrase, setShowPassphrase] = useState(false);
 
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -43,6 +45,7 @@ export default function SettingsPage() {
     loadSavedCredential();
     setApiKey('');
     setSecret('');
+    setPassphrase('');
     setTestResult(null);
     setStatusMsg(null);
   }, [exchange]);
@@ -64,16 +67,26 @@ export default function SettingsPage() {
   };
 
   const handleSave = async () => {
-    if (!apiKey || !secret || apiKey.includes('****') || secret.includes('****')) {
-      setStatusMsg({ type: 'error', text: '请输入完整的 API Key 和 Secret（不能是脱敏值）' });
+    // 验证必填字段
+    if (!apiKey || apiKey.includes('****')) {
+      setStatusMsg({ type: 'error', text: '请输入 API Key' });
       return;
     }
+    if (!secret || secret.includes('****')) {
+      setStatusMsg({ type: 'error', text: '请输入 Secret' });
+      return;
+    }
+    if (exchange === 'okx' && !passphrase) {
+      setStatusMsg({ type: 'error', text: 'OKX 需要填写 Passphrase' });
+      return;
+    }
+
     setSaving(true);
     setStatusMsg(null);
     try {
       const res = await authFetch(`${API_BASE}/api/credentials`, {
         method: 'POST',
-        body: JSON.stringify({ exchange, apiKey, secret }),
+        body: JSON.stringify({ exchange, apiKey, secret, passphrase }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -102,6 +115,7 @@ export default function SettingsPage() {
         setSavedExists(false);
         setApiKey('');
         setSecret('');
+        setPassphrase('');
         setStatusMsg({ type: 'success', text: '凭证已删除' });
       } else {
         setStatusMsg({ type: 'error', text: data.message || '删除失败' });
@@ -114,8 +128,16 @@ export default function SettingsPage() {
   };
 
   const handleTestConnection = async () => {
-    if (!apiKey || !secret) {
-      setTestResult({ success: false, message: '请输入 API Key 和 Secret' });
+    if (!apiKey) {
+      setTestResult({ success: false, message: '请输入 API Key' });
+      return;
+    }
+    if (!secret) {
+      setTestResult({ success: false, message: '请输入 Secret' });
+      return;
+    }
+    if (exchange === 'okx' && !passphrase) {
+      setTestResult({ success: false, message: 'OKX 需要填写 Passphrase' });
       return;
     }
     setTesting(true);
@@ -124,7 +146,7 @@ export default function SettingsPage() {
       const res = await fetch(`${API_BASE}/api/exchange/test-connection`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ exchange, apiKey, secret }),
+        body: JSON.stringify({ exchange, apiKey, secret, passphrase }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -230,6 +252,37 @@ export default function SettingsPage() {
                 </button>
               </div>
             </div>
+
+            {/* Passphrase - 仅 OKX 需要 */}
+            {exchange === 'okx' && (
+              <div>
+                <label htmlFor="passphrase" className="block text-sm font-medium text-gray-700 mb-2">
+                  Passphrase <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    id="passphrase"
+                    type={showPassphrase ? 'text' : 'password'}
+                    value={passphrase}
+                    onChange={(e) => setPassphrase(e.target.value)}
+                    placeholder={savedExists ? '输入新 Passphrase 以覆盖' : '创建 API 时设置的 Passphrase'}
+                    className="w-full px-4 py-2 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    data-testid="passphrase-input"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassphrase(!showPassphrase)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm"
+                    tabIndex={-1}
+                  >
+                    {showPassphrase ? '隐藏' : '显示'}
+                  </button>
+                </div>
+                <p className="mt-1 text-xs text-gray-500">
+                  在 OKX 创建 API 时设置的 Passphrase，用于验证 API 访问
+                </p>
+              </div>
+            )}
 
             {/* 操作按钮 */}
             <div className="flex gap-3">

@@ -34,6 +34,9 @@ export async function buildApp() {
   // 注册 JWT 插件（@fastify/jwt 会自动添加 request.user）
   await app.register(fastifyJwt, {
     secret: JWT_SECRET,
+    sign: {
+      expiresIn: '7d', // 7 天过期
+    },
   });
 
   // 安全插件

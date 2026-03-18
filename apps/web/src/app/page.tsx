@@ -3,8 +3,12 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { getUser, removeToken, isAuthenticated } from '@/lib/auth';
+import { useAuth } from '@/lib/useAuth';
 
 export default function Home() {
+  // 登录检查 - 未登录时自动重定向到登录页
+  useAuth();
+
   const [savedCapital, setSavedCapital] = useState(0);
   const [isVisible, setIsVisible] = useState(true);
   const [isLoggedIn, setIsLoggedIn] = useState(false);

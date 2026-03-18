@@ -15,9 +15,10 @@ export async function exchangeRoutes(app: FastifyInstance) {
       exchange: ExchangeName;
       apiKey: string;
       secret: string;
+      passphrase?: string;
     };
   }>('/api/exchange/test-connection', async (request, reply) => {
-    const { exchange, apiKey, secret } = request.body;
+    const { exchange, apiKey, secret, passphrase } = request.body;
 
     // 验证参数
     if (!exchange || !apiKey || !secret) {
@@ -34,9 +35,17 @@ export async function exchangeRoutes(app: FastifyInstance) {
       });
     }
 
+    // OKX 必须提供 passphrase
+    if (exchange === 'okx' && !passphrase) {
+      return reply.status(400).send({
+        success: false,
+        message: 'OKX 需要提供 Passphrase',
+      });
+    }
+
     try {
       // 测试连接并获取余额
-      const balance = await fetchBalance(exchange, { apiKey, secret });
+      const balance = await fetchBalance(exchange, { apiKey, secret, passphrase });
 
       return {
         success: true,
