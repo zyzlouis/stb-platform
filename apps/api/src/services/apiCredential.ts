@@ -45,14 +45,14 @@ export async function createApiCredential(
     },
   });
 
-  // 返回时解密
+  // 返回原始输入（已加密存储）
   return {
     id: credential.id,
     userId: credential.userId,
     exchange: credential.exchange,
-    apiKey: decrypt(credential.apiKey),
-    secretKey: decrypt(credential.secretKey),
-    passphrase: credential.passphrase ? decrypt(credential.passphrase) : undefined,
+    apiKey: input.apiKey,
+    secretKey: input.secretKey,
+    passphrase: input.passphrase,
     createdAt: credential.createdAt,
   };
 }
@@ -95,33 +95,28 @@ export async function upsertApiCredential(
 ): Promise<void> {
   const encryptedApiKey = encrypt(input.apiKey);
   const encryptedSecretKey = encrypt(input.secretKey);
-  const encryptedPassphrase = input.passphrase ? encrypt(input.passphrase) : undefined;
+  const encryptedPassphrase = input.passphrase ? encrypt(input.passphrase) : null;
 
-  // 先查找是否已存在
-  const existing = await prisma.apiCredential.findFirst({
-    where: { userId: input.userId, exchange: input.exchange },
-  });
-
-  if (existing) {
-    await prisma.apiCredential.update({
-      where: { id: existing.id },
-      data: {
-        apiKey: encryptedApiKey,
-        secretKey: encryptedSecretKey,
-        passphrase: encryptedPassphrase,
-      },
-    });
-  } else {
-    await prisma.apiCredential.create({
-      data: {
+  await prisma.apiCredential.upsert({
+    where: {
+      userId_exchange: {
         userId: input.userId,
         exchange: input.exchange,
-        apiKey: encryptedApiKey,
-        secretKey: encryptedSecretKey,
-        passphrase: encryptedPassphrase,
       },
-    });
-  }
+    },
+    update: {
+      apiKey: encryptedApiKey,
+      secretKey: encryptedSecretKey,
+      passphrase: encryptedPassphrase,
+    },
+    create: {
+      userId: input.userId,
+      exchange: input.exchange,
+      apiKey: encryptedApiKey,
+      secretKey: encryptedSecretKey,
+      passphrase: encryptedPassphrase,
+    },
+  });
 }
 
 /**

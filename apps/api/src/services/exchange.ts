@@ -69,15 +69,6 @@ export function createExchange(
     throw new Error(`Unsupported exchange: ${exchangeName}`);
   }
 
-  // 确保代理环境变量被 Node.js 使用
-  const httpProxy = process.env.HTTP_PROXY || process.env.http_proxy;
-  const httpsProxy = process.env.HTTPS_PROXY || process.env.https_proxy;
-  if (httpProxy || httpsProxy) {
-    process.env.HTTP_PROXY = httpProxy || '';
-    process.env.HTTPS_PROXY = httpsProxy || httpProxy || '';
-    console.log('[Exchange] Proxy configured:', { HTTP_PROXY: process.env.HTTP_PROXY, HTTPS_PROXY: process.env.HTTPS_PROXY });
-  }
-
   const options: Record<string, unknown> = {
     apiKey: credentials.apiKey,
     secret: credentials.secret,

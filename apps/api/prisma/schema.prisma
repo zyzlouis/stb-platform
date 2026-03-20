@@ -39,6 +39,8 @@ model ApiCredential {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  // 每个用户在每个交易所只能有一条凭证记录
+  @@unique([userId, exchange])
   @@map("api_credentials")
 }
 
